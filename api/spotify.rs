@@ -1,223 +1,261 @@
-use dakshck::service;
-use reqwest::{Client, StatusCode};
-use serde_json::{Value, json};
-use std::{
-    env,
-    sync::OnceLock,
-    time::{Duration, Instant},
-};
-use tokio::sync::Mutex;
-use vercel_runtime::{Error, Request, Response, ResponseBody, run, service_fn};
 
-#[derive(Default)]
-struct Credentials {
-    access: String,
-    until: Option<Instant>,
-    rotation: Option<String>,
-}
-static AUTH: OnceLock<Mutex<Credentials>> = OnceLock::new();
+use dakshck::service;
+use reqwest::Client;
+use serde_json::{Value, json};
+use std::env;
+use vercel_runtime::{
+    Error, Request, Response, ResponseBody, run, service_fn,
+};
+
 #[derive(Debug)]
 enum Failure {
     Unavailable,
     RateLimit(u32),
-    Unauthorized,
 }
+
 impl From<reqwest::Error> for Failure {
     fn from(_: reqwest::Error) -> Self {
         Self::Unavailable
     }
 }
-async fn access(client: &Client, force: bool) -> Result<String, Failure> {
-    let mut auth = AUTH.get_or_init(Default::default).lock().await;
-    if !force && auth.until.is_some_and(|t| t > Instant::now()) {
-        return Ok(auth.access.clone());
-    }
-    let var = |name| {
-        env::var(name)
-            .ok()
-            .filter(|s| !s.is_empty())
-            .ok_or(Failure::Unauthorized)
-    };
-    let refresh = auth
-        .rotation
-        .clone()
-        .map(Ok)
-        .unwrap_or_else(|| var("SPOTIFY_REFRESH_TOKEN"))?;
-    let res = client
-        .post("https://accounts.spotify.com/api/token")
-        .basic_auth(
-            var("SPOTIFY_CLIENT_ID")?,
-            Some(var("SPOTIFY_CLIENT_SECRET")?),
-        )
-        .form(&[
-            ("grant_type", "refresh_token"),
-            ("refresh_token", refresh.as_str()),
-        ])
+
+async fn get(
+    client: &Client,
+    username: &str,
+    endpoint: &str,
+) -> Result<Value, Failure> {
+    let url = format!(
+        "https://api.listenbrainz.org/1/user/{username}/{endpoint}"
+    );
+
+    let response = client
+        .get(url)
+        .header("Accept", "application/json")
+        .header("User-Agent", "dakshck-portfolio/2.0")
         .send()
         .await?;
-    if !res.status().is_success() {
-        return Err(classify(&res));
+
+    if response.status().as_u16() == 429 {
+        let retry = response
+            .headers()
+            .get("Retry-After")
+            .and_then(|v| v.to_str().ok()?.parse::<u32>().ok())
+            .unwrap_or(60)
+            .clamp(1, 86400);
+
+        return Err(Failure::RateLimit(retry));
     }
-    let data: Value = res.json().await?;
-    auth.access = data["access_token"]
-        .as_str()
-        .ok_or(Failure::Unauthorized)?
-        .into();
-    auth.until = Some(
-        Instant::now()
-            + Duration::from_secs(
-                data["expires_in"].as_u64().unwrap_or(3600).clamp(60, 86400) - 45,
-            ),
-    );
-    if let Some(token) = data["refresh_token"].as_str() {
-        auth.rotation = Some(token.to_owned())
+
+    if !response.status().is_success() {
+        return Err(Failure::Unavailable);
     }
-    Ok(auth.access.clone())
+
+    Ok(response.json().await?)
 }
-fn classify(r: &reqwest::Response) -> Failure {
-    match r.status().as_u16() {
-        401 | 403 => Failure::Unauthorized,
-        429 => Failure::RateLimit(
-            r.headers()
-                .get("Retry-After")
-                .and_then(|v| v.to_str().ok()?.parse().ok())
-                .unwrap_or(60)
-                .clamp(1, 86400),
-        ),
-        _ => Failure::Unavailable,
+
+fn spotify_url(info: &Value) -> Option<String> {
+    for key in ["spotify_id", "origin_url"] {
+        if let Some(raw) = info[key].as_str() {
+            let id = raw
+                .strip_prefix("https://open.spotify.com/track/")
+                .or_else(|| raw.strip_prefix("spotify:track:"))
+                .map(|s| s.split(['?', '#']).next().unwrap_or(""));
+
+            if let Some(id) = id {
+                if !id.is_empty()
+                    && id.bytes().all(|b| b.is_ascii_alphanumeric())
+                {
+                    return Some(format!(
+                        "https://open.spotify.com/track/{id}"
+                    ));
+                }
+            }
+        }
     }
+
+    None
 }
-async fn get(client: &Client, path: &str) -> Result<Value, Failure> {
-    for attempt in 0..2 {
-        let token = access(client, attempt == 1).await?;
-        let r = client
-            .get(format!("https://api.spotify.com/v1/me/player/{path}"))
-            .bearer_auth(token)
-            .send()
-            .await?;
-        if r.status() == StatusCode::NO_CONTENT {
-            return Ok(Value::Null);
-        }
-        if r.status() == StatusCode::UNAUTHORIZED && attempt == 0 {
-            continue;
-        }
-        if !r.status().is_success() {
-            return Err(classify(&r));
-        }
-        return Ok(r.json().await?);
-    }
-    Err(Failure::Unauthorized)
-}
-fn track(item: &Value, status: &str) -> Option<Value> {
-    let title = item["name"].as_str()?;
-    let url = item
-        .pointer("/external_urls/spotify")?
-        .as_str()?
-        .strip_prefix("https://open.spotify.com/track/")?;
-    if title.is_empty() || url.is_empty() || !url.bytes().all(|b| b.is_ascii_alphanumeric()) {
+
+fn track(row: &Value, status: &str) -> Option<Value> {
+    let metadata = &row["track_metadata"];
+    let info = &metadata["additional_info"];
+
+    let title = metadata["track_name"].as_str()?;
+    let artist = metadata["artist_name"].as_str()?;
+
+    if title.is_empty() || artist.is_empty() {
         return None;
     }
-    let artist = item["artists"]
-        .as_array()?
+
+    let duration = info["duration_ms"]
+        .as_u64()
+        .or_else(|| {
+            info["duration"]
+                .as_u64()
+                .and_then(|v| v.checked_mul(1000))
+        });
+
+    let image = ["cover_art_url", "image_url"]
         .iter()
-        .filter_map(|a| a["name"].as_str())
-        .collect::<Vec<_>>()
-        .join(", ");
-    let image = item
-        .pointer("/album/images")
-        .and_then(Value::as_array)
-        .and_then(|imgs| {
-            imgs.iter().rev().find_map(|i| {
-                i["url"]
-                    .as_str()
-                    .filter(|s| s.starts_with("https://i.scdn.co/"))
+        .find_map(|key| {
+            info[*key].as_str().filter(|url| {
+                url.starts_with("https://i.scdn.co/")
             })
         });
-    Some(
-        json!({"status":status,"title":title,"artist":artist,"album":item.pointer("/album/name").and_then(Value::as_str),"duration_ms":item["duration_ms"].as_u64(),"url":format!("https://open.spotify.com/track/{url}"),"image":image}),
+
+    let mut song = json!({
+        "status": status,
+        "title": title,
+        "artist": artist,
+        "album": metadata["release_name"].as_str(),
+        "duration_ms": duration,
+        "url": spotify_url(info),
+        "image": image
+    });
+
+    if status == "recent" {
+        song["played_at"] = json!(
+            row["listened_at"]
+                .as_i64()
+                .and_then(|ts| {
+                    chrono::DateTime::<chrono::Utc>
+                        ::from_timestamp(ts, 0)
+                })
+                .map(|time| time.to_rfc3339())
+        );
+    }
+
+    Some(song)
+}
+
+async fn load() -> Result<Value, Failure> {
+    let username = env::var("LISTENBRAINZ_USERNAME")
+        .unwrap_or_else(|_| "dakshck".to_owned());
+
+    if username.is_empty()
+        || !username.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || b == b'-' || b == b'_'
+        })
+    {
+        return Err(Failure::Unavailable);
+    }
+
+    let client = service::client()?;
+
+    // Check currently playing first.
+    let now = get(
+        &client,
+        &username,
+        "playing-now",
+    ).await?;
+
+    if now["payload"]["playing_now"] == true {
+        if let Some(row) = now.pointer("/payload/listens/0") {
+            if let Some(song) = track(row, "playing") {
+                return Ok(song);
+            }
+        }
+    }
+
+    // Otherwise, return the latest completed listen.
+    let history = get(
+        &client,
+        &username,
+        "listens?count=1",
+    ).await?;
+
+    Ok(
+        history
+            .pointer("/payload/listens/0")
+            .and_then(|row| track(row, "recent"))
+            .unwrap_or_else(|| json!({"status": "empty"}))
     )
 }
-fn current_track(now: &Value, observed_at: i64) -> Option<Value> {
-    if now["is_playing"] != true {
-        return None;
-    }
-    let mut song = track(&now["item"], "playing")?;
-    song["progress_ms"] = json!(now["progress_ms"].as_u64());
-    song["observed_at"] = json!(observed_at);
-    Some(song)
-}
-fn last_track(history: &Value) -> Option<Value> {
-    let row = history.pointer("/items/0")?;
-    let mut song = track(&row["track"], "recent")?;
-    song["played_at"] = json!(row["played_at"].as_str());
-    Some(song)
-}
-async fn load() -> Result<Value, Failure> {
-    let c = service::client()?;
-    let now = get(&c, "currently-playing").await?;
-    if let Some(song) = current_track(&now, chrono::Utc::now().timestamp_millis()) {
-        return Ok(song);
-    }
-    let paused = track(&now["item"], "paused");
-    match get(&c, "recently-played?limit=1").await {
-        Ok(v) => Ok(last_track(&v)
-            .or(paused)
-            .unwrap_or_else(|| json!({"status":"empty"}))),
-        Err(e) => paused.ok_or(e),
-    }
-}
+
 async fn payload() -> (Value, u32) {
     match load().await {
-        Ok(v) => (v, 40),
-        Err(Failure::Unauthorized) => (json!({"status":"unavailable"}), 60),
-        Err(Failure::RateLimit(t)) => (json!({"status":"rate-limited"}), t),
-        Err(Failure::Unavailable) => (json!({"status":"unavailable"}), 30),
+        Ok(value) => (value, 20),
+
+        Err(Failure::RateLimit(seconds)) => (
+            json!({"status": "rate-limited"}),
+            seconds,
+        ),
+
+        Err(Failure::Unavailable) => (
+            json!({"status": "unavailable"}),
+            30,
+        ),
     }
 }
-async fn handler(req: Request) -> Result<Response<ResponseBody>, Error> {
+
+async fn handler(
+    req: Request,
+) -> Result<Response<ResponseBody>, Error> {
     if req.method() != "GET" {
-        return service::response(405, json!({"error":"Method not allowed"}), 0);
+        return service::response(
+            405,
+            json!({"error": "Method not allowed"}),
+            0,
+        );
     }
+
     let (body, ttl) = payload().await;
+
     service::response(200, body, ttl)
 }
+
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     if env::args().nth(1).as_deref() == Some("--local") {
         println!("{}", payload().await.0);
         return Ok(());
     }
+
     run(service_fn(handler)).await
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
-    fn distinguishes_active_and_last_listened() {
-        let item = json!({"name":"Sample","artists":[{"name":"Artist"}],"external_urls":{"spotify":"https://open.spotify.com/track/abc"},"album":{"name":"Record"},"duration_ms":183000});
-        let active = json!({"item":item,"is_playing":true,"progress_ms":42000});
-        let song = current_track(&active, 1710000000000).unwrap();
-        assert_eq!(song["progress_ms"], 42000);
-        assert_eq!(song["duration_ms"], 183000);
+    fn maps_listenbrainz_track() {
+        let row = json!({
+            "listened_at": 1710000000,
+            "track_metadata": {
+                "track_name": "Sample",
+                "artist_name": "Artist",
+                "release_name": "Album",
+                "additional_info": {
+                    "duration_ms": 180000,
+                    "spotify_id": "spotify:track:abc"
+                }
+            }
+        });
+
+        let song = track(&row, "playing").unwrap();
+
         assert_eq!(song["status"], "playing");
-        assert!(current_track(&json!({"item":item,"is_playing":false}), 1).is_none());
-        assert!(current_track(&Value::Null, 1).is_none());
-        let time = "2026-12-11T07:12:00Z";
-        let recent = last_track(&json!({"items":[{"track":item,"played_at":time}]})).unwrap();
-        assert_eq!(recent["status"], "recent");
-        assert_eq!(recent["played_at"], time);
-        assert!(recent.get("progress_ms").is_none());
-        assert!(last_track(&json!({"items":[]})).is_none());
+        assert_eq!(song["title"], "Sample");
+        assert_eq!(song["artist"], "Artist");
+        assert_eq!(song["duration_ms"], 180000);
+        assert_eq!(
+            song["url"],
+            "https://open.spotify.com/track/abc"
+        );
     }
+
     #[test]
-    fn limited_fields() {
-        let mut t = json!({"name":"Fixture","artists":[{"name":"Artist"}],"external_urls":{"spotify":"https://open.spotify.com/track/abc"},"album":{"images":[{"url":"https://i.scdn.co/image/test"}]},"private":"never output"});
-        for status in ["recent", "playing", "paused"] {
-            let p = track(&t, status).unwrap();
-            assert_eq!(p["status"], status);
-            assert!(p.get("private").is_none());
-        }
-        t["external_urls"]["spotify"] = json!("https://example.org");
-        assert!(track(&t, "playing").is_none());
+    fn handles_missing_metadata() {
+        assert!(track(&json!({}), "playing").is_none());
+    }
+
+    #[test]
+    fn rejects_untrusted_spotify_url() {
+        let info = json!({
+            "spotify_id": "https://example.org/track/abc"
+        });
+
+        assert!(spotify_url(&info).is_none());
     }
 }
