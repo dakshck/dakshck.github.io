@@ -1,0 +1,33 @@
+.listening-card { display:block; padding:0; margin-top:18px; border:0; }
+.song-layout { display:flex; gap:15px; align-items:center; border:1px solid var(--border); border-radius:8px; padding:15px 17px; background:var(--background); }
+.presence-cover,.presence-disc { width:68px; height:68px; flex:none; }
+.song-layout .presence-cover img { width:100%; height:100%; object-fit:cover; border-radius:5px; }
+.presence-disc { display:grid; place-items:center; border:1px solid var(--border); background:var(--surface); border-radius:5px; }
+.presence-disc i { width:60%; height:60%; border-radius:50%; background:radial-gradient(circle,var(--background) 0 8%,var(--personal) 9% 19%,transparent 20%),repeating-radial-gradient(circle,var(--subtle) 0 2px,var(--border) 3px 4px); }
+.presence-empty { padding:12px 15px; }
+.presence-empty .presence-disc { width:44px; height:44px; }
+.presence-label,.presence-state,.presence-time,.presence-timeline { font-family:var(--font-mono); }
+.presence-label { color:var(--muted-foreground); text-transform:uppercase; font-size:.6rem; letter-spacing:.075em; }
+.presence-message { font-size:.835rem; color:var(--muted-foreground); margin-top:2px; }
+.presence-body { flex:auto; min-width:0; }
+.presence-heading { display:flex; align-items:center; gap:12px; justify-content:space-between; }
+.presence-state { display:inline-flex; gap:5px; align-items:center; font-size:.63rem; color:var(--muted-foreground); }
+[data-state=playing] .presence-state { color:var(--personal); }
+.presence-dot { border-radius:50%; width:5px; height:5px; background:var(--personal); opacity:.65; }
+.presence-heading .presence-label { display:inline-flex; align-items:center; gap:7px; }
+.presence-meter { display:inline-flex; align-items:center; gap:2px; height:14px; color:var(--personal); }
+.presence-meter i { width:2px; height:8px; background:currentColor; border-radius:2px; }
+.presence-meter i:nth-child(2),.presence-meter i:nth-child(5) { height:12px; --period:.72s; --phase:-.32s; }
+.presence-meter i:nth-child(3) { height:14px; --period:.94s; --phase:-.15s; }
+.presence-meter i:nth-child(4) { height:10px; --period:.83s; --phase:-.58s; }
+.presence-meter i:last-child { height:6px; --period:.65s; --phase:-.26s; }
+html[data-motion=full] .presence-meter i { animation:sound-wave var(--period,1s) ease-in-out var(--phase,0s) infinite alternate; }
+.presence-title { display:inline-block; color:var(--foreground); font-size:1rem; font-weight:550; line-height:1.35; margin:4px 0 2px; overflow-wrap:anywhere; }
+.presence-title span { color:var(--muted-foreground); font-size:.8em; }
+.presence-title:hover { text-decoration:underline; text-underline-offset:3px; }
+.presence-byline { overflow-wrap:anywhere; color:var(--muted-foreground); font-size:.77rem; }
+.presence-time { display:block; margin-top:6px; font-size:.62rem; color:var(--muted-foreground); }
+.presence-timeline { display:flex; gap:9px; align-items:center; font-size:.59rem; color:var(--muted-foreground); margin-top:8px; }
+.presence-timeline progress { appearance:none; flex:1; min-width:0; height:3px; border:0; border-radius:9px; overflow:hidden; background:var(--border); color:var(--personal); }
+.presence-timeline progress::-webkit-progress-bar { background:var(--border); }.presence-timeline progress::-webkit-progress-value { background:var(--personal); }.presence-timeline progress::-moz-progress-bar { background:var(--personal); }
+@media(max-width:540px){.song-layout{padding:11px;gap:10px}.presence-cover,.presence-disc{width:49px;height:49px}.presence-state{font-size:.57rem}.presence-heading{gap:5px}.presence-title{font-size:.90rem}.presence-byline{font-size:.7rem}}

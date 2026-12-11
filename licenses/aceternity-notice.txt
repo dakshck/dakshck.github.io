@@ -1,0 +1,17 @@
+Aceternity UI — Text Generate Effect
+
+Component: https://ui.aceternity.com/components/text-generate-effect
+Source: https://ui.aceternity.com/registry/text-generate-effect.json
+License terms: https://ui.aceternity.com/licence
+Checked 11 December 2026.
+
+This free component was adapted for Daksh Chordiya's personal portfolio end
+product. It is governed by the Aceternity License, not an MIT license. Retain
+the source credit and consult the upstream terms before other redistribution.
+The terms permit free components in personal and commercial end products and
+permit modification. They restrict repackaging as stock components, a component
+library, marketplace product, or website template for redistribution or resale.
+
+This portfolio is a personal website, not a component library or stock template.
+No Aceternity Pro components are included. This notice is not a replacement
+for the upstream license terms.

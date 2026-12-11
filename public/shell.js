@@ -1,0 +1,268 @@
+import {observePresence} from '/presence.js'
+const $ = (selector, scope = document) => scope.querySelector(selector)
+const all = (selector, scope = document) => Array.from(scope.querySelectorAll(selector))
+const root = document.documentElement
+const nav = $('.desktop-nav')
+const menu = $('.mobile-menu-trigger')
+const status = $('#announcement')
+nav.id = 'navigation'
+menu.setAttribute('aria-controls', nav.id)
+let stopPresence, entrance, islands, bootObserver, boot, player, playing = false, navigation = 0
+
+function closeSocial(focus = false) {
+  const disclosure = $('.hero-links[open]')
+  if (!disclosure) return
+  disclosure.open = false
+  if (focus) $('summary',disclosure).focus()
+}
+function showMenu(open) {
+  nav.classList.toggle('is-open', open)
+  menu.setAttribute('aria-expanded', String(open))
+  menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation')
+  if (open) closeSocial()
+}
+showMenu(false)
+const toggle = $('.motion-toggle input')
+function motion() {
+  const reduced = root.dataset.motion === 'reduced'
+  toggle.checked = reduced
+  $('.motion-toggle > span:last-child').textContent = reduced ? 'Motion off' : 'Motion on'
+  entrance?.disconnect()
+  document.getAnimations().filter(a => a.id === 'section-entry').forEach(a => a.cancel())
+  if (reduced || !window.IntersectionObserver) return
+  entrance = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue
+      entrance.unobserve(target)
+      if (target.dataset.entered) continue
+      target.dataset.entered = 'true'
+      target.animate([{opacity: .48, transform: 'translateY(11px)'}, {opacity: 1, transform:'none'}],
+        {id:'section-entry',duration:430,easing:'cubic-bezier(.2,.7,.3,1)'})
+    }
+  })
+  all('main .section,main .source-note,.byte-explorer,.page-intro,.contribution').forEach(el => entrance.observe(el))
+}
+document.addEventListener('preferences-change', motion)
+toggle.addEventListener('change', () => window.portfolioPreference('motion', toggle.checked ? 'reduced' : 'full'))
+
+function enhance() {
+  if (root.dataset.wasm !== 'ready') return
+  islands?.disconnect()
+  function mount(el) {
+    if (el.dataset.mounted) return
+    el.dataset.mounted = 'true'
+    el.dispatchEvent(new Event('portfolio-mount', {bubbles:true}))
+  }
+  if (window.IntersectionObserver) {
+    islands = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) {islands.unobserve(e.target); mount(e.target)}
+    }, {rootMargin:'400px'})
+  }
+  all('#byte-app,#spotify-app,#archive-app,#calendar-app').forEach(el => islands ? islands.observe(el) : mount(el))
+}
+document.addEventListener('portfolio-ready', enhance)
+
+function currentPage(){
+  stopPresence?.()
+  const presence=$('#spotify-app')
+  stopPresence=presence ? observePresence(presence) : null
+  showMenu(false); closeSocial()
+  for (const link of all('a',nav)) {
+    const selected = link.pathname === location.pathname && link.hash === location.hash
+    if (selected) link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+  const scroll = $('.calendar-scroll')
+  if (scroll) scroll.scrollLeft = scroll.scrollWidth
+  const calendar = $('#calendar-app')
+  calendar?.addEventListener('calendar-ready', () => {
+    const view = $('.calendar-scroll',calendar)
+    if (view && !calendar.contains(document.activeElement)) view.scrollLeft = view.scrollWidth
+  },{once:true})
+  bootObserver?.disconnect()
+  const hosts=all('#byte-app,#spotify-app,#archive-app,#calendar-app')
+  function loadRust(){
+    bootObserver?.disconnect()
+    if(!boot) boot=import('/islands.js').catch(()=>{boot=null;status.textContent='Interactive controls could not load. Refresh to retry.'})
+  }
+  if(root.dataset.wasm==='ready') enhance()
+  else if(hosts.length && window.IntersectionObserver){
+    bootObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadRust()},{rootMargin:'800px'})
+    hosts.forEach(el=>bootObserver.observe(el))
+  }else if(hosts.length) loadRust()
+  motion()
+}
+async function go(url,pop = false) {
+  const turn = ++navigation
+  if (url.pathname === location.pathname && !pop) {
+    if (url.hash !== location.hash) history.pushState(null,'',url)
+    const anchor = document.getElementById(decodeURIComponent(url.hash.slice(1)))
+    if (anchor) anchor.scrollIntoView(); else if (!url.hash) window.scrollTo(0,0)
+    showMenu(false); closeSocial();return
+  }
+  try {
+    const res = await fetch(url.pathname + url.search, {headers:{Accept:'text/html'}})
+    if (!res.ok || !res.headers.get('content-type')?.includes('text/html')) throw Error()
+    const doc = new DOMParser().parseFromString(await res.text(),'text/html')
+    const main = $('#main',doc)
+    if (!main) throw Error()
+    if (turn !== navigation) return
+    document.dispatchEvent(new Event('portfolio-leave'))
+    islands?.disconnect(); entrance?.disconnect()
+    $('#main').replaceWith(main)
+    document.title = doc.title
+    for (const selector of ['meta[name=description]','meta[name=robots]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','link[rel=canonical]']) {
+      $(selector)?.remove()
+      const el = $(selector,doc)
+      if (el) document.head.append(el)
+    }
+    if (!pop) history.pushState(null,'',url)
+    currentPage()
+    main.focus({preventScroll:true})
+    const anchor = document.getElementById(decodeURIComponent(url.hash.slice(1)))
+    if (anchor) anchor.scrollIntoView(); else window.scrollTo({top:0,behavior:'instant'})
+  } catch { if (turn === navigation) location.assign(url.href) }
+}
+window.addEventListener('popstate', () => go(new URL(location.href),true))
+
+async function copyEmail(button) {
+  let message
+  try {await navigator.clipboard.writeText('dakshck@proton.me');message='Email address copied.'}
+  catch {message='Copy unavailable. dakshck@proton.me'}
+  status.textContent=message
+  if (button) {
+    const original = button.innerHTML;button.textContent=message
+    setTimeout(()=>{button.innerHTML=original},1450)
+  }
+}
+async function sound(button) {
+  button.disabled=true
+  try {
+    if (!player) {const {createAmbientPlayer}=await import('/ambient.js');player=createAmbientPlayer()}
+    if (playing) await player.pause(); else await player.play()
+    playing=!playing
+    button.classList.toggle('is-playing',playing)
+    button.setAttribute('aria-pressed',String(playing))
+    button.setAttribute('aria-label',playing?'Pause ambient music':'Play ambient music')
+    $('span',button).textContent=playing?'Sound on':'Sound off'
+  } catch {status.textContent='Ambient audio is unavailable in this browser.'}
+  finally{button.disabled=false}
+}
+const dialog=document.createElement('dialog')
+dialog.className='command-dialog'
+dialog.setAttribute('aria-labelledby','command-title')
+dialog.innerHTML='<div class="command-heading"><h2 id="command-title">Find your way around.</h2><button aria-label="Close search">×</button></div><input type="search" aria-label="Search pages, projects and actions" placeholder="Search pages, projects and actions…"><div class="command-results"></div><div class="command-footer"><span>↑ ↓ to navigate</span><span>Enter to select</span><span>Esc to close</span></div>'
+document.body.append(dialog)
+const field=$('input',dialog), results=$('.command-results',dialog)
+const commands=[
+ ['Home','/'],['All projects','/projects/'],['Learning journey','/learning/'],['About Daksh','/about/'],['Say hello','/#contact'],
+ ['Selected projects','/#projects'],['GitHub activity','/#github'],['GitHub contributions','/#calendar-title'],['Off the clock · games and Spotify','/#off-clock'],
+ ['Taskman · C','/projects/taskman/'],['Filepeek · C','/projects/filepeek/'],['Portfolio source','https://github.com/dakshck/dakshck.github.io'],
+ ['GitHub profile','https://github.com/dakshck'],['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']
+]
+if ($('a[href="/notes/"]',nav)) commands.push(['Notes','/notes/'])
+let trigger
+function runCommand(value){
+  dialog.close()
+  if (value === 'copy') return copyEmail()
+  if (['light','dark','system'].includes(value)) return window.portfolioPreference('theme',value)
+  const url=new URL(value,location.href)
+  if (url.origin === location.origin) go(url); else location.assign(url.href)
+}
+function findCommands(){
+  results.replaceChildren()
+  for(const [name,value] of commands.filter(c=>c.join(' ').toLowerCase().includes(field.value.trim().toLowerCase()))){
+    const button=document.createElement('button');button.textContent=name;button.onclick=()=>runCommand(value);results.append(button)
+  }
+  if(!results.children.length) results.textContent='No matching commands.'
+}
+function search(){if(dialog.open){dialog.close();return}trigger=document.activeElement;field.value='';findCommands();dialog.showModal();field.focus()}
+field.oninput=findCommands
+dialog.addEventListener('close',()=>trigger?.focus())
+dialog.addEventListener('click',e=>{if(e.target===dialog || e.target.closest('[aria-label="Close search"]'))dialog.close()})
+dialog.addEventListener('keydown',e=>{
+  const choices=all('button',results)
+  if(!choices.length)return
+  if(e.key==='Enter' && e.target===field){e.preventDefault();choices[0].click()}
+  if(['ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault();const i=choices.indexOf(document.activeElement)
+    choices[(i<0?(e.key==='ArrowDown'?0:choices.length-1):(i+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length)].focus()
+  }
+})
+const dayFormat=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+let tooltipTimer
+function hideDay() {
+  clearTimeout(tooltipTimer)
+  const tip=$('.calendar-tooltip')
+  if(tip) tip.hidden=true
+}
+function selectDay(el) {
+  const board=el.closest('#calendar-app')
+  const old=$('.heat-cell[tabindex="0"]',board)
+  if(old) old.tabIndex=-1
+  el.tabIndex=0;$('.calendar-hint',board).textContent=el.getAttribute('aria-label')
+  clearTimeout(tooltipTimer)
+  const tip=$('.calendar-tooltip',board)
+  const time=$('time',tip)
+  time.dateTime=el.dataset.date
+  time.textContent=dayFormat.format(new Date(el.dataset.date+'T00:00:00Z'))
+  const count=Number(el.dataset.count)
+  $('strong',tip).textContent=count===1?'1 contribution':count+' contributions'
+  tip.hidden=false
+  const cell=el.getBoundingClientRect(), bounds=board.getBoundingClientRect()
+  const center=cell.left+cell.width/2-bounds.left
+  const left=Math.max(0,Math.min(center-tip.offsetWidth/2,bounds.width-tip.offsetWidth))
+  const above=cell.top>=tip.offsetHeight+10
+  tip.style.left=left+'px'
+  tip.style.top=(above ? cell.top-bounds.top-tip.offsetHeight-7 : cell.bottom-bounds.top+7)+'px'
+  tip.style.setProperty('--tip-anchor',(center-left)+'px')
+  tip.dataset.side=above?'above':'below'
+}
+for(const type of ['pointerover','focusin']) document.addEventListener(type,e=>{
+  if(e.target.matches?.('.heat-cell')) selectDay(e.target)
+  else if(e.target.closest?.('.calendar-tooltip')) clearTimeout(tooltipTimer)
+})
+document.addEventListener('pointerout',e=>{
+  if(e.pointerType==='touch' || !e.target.closest?.('.heat-cell,.calendar-tooltip')) return
+  if(!e.relatedTarget?.closest?.('.heat-cell,.calendar-tooltip')) {
+    clearTimeout(tooltipTimer)
+    tooltipTimer=setTimeout(hideDay,120)
+  }
+})
+document.addEventListener('focusout',e=>{if(e.target.matches?.('.heat-cell')&&!e.relatedTarget?.matches?.('.heat-cell'))hideDay()})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.heat-cell,.calendar-tooltip'))hideDay()})
+document.addEventListener('scroll',e=>{if(e.target.matches?.('.calendar-scroll'))hideDay()},true)
+window.addEventListener('resize',hideDay)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')hideDay()
+ if(e.key==='/'&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!dialog.open&&!e.target.closest('input,textarea,select,[contenteditable=true]')){e.preventDefault();search();return}
+ if(e.target.matches('.archive-tabs [role=tab]') && ['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){
+  e.preventDefault();const tabs=all('[role=tab]',e.target.parentElement);const current=tabs.indexOf(e.target)
+  const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(current+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length
+  tabs[next].click();tabs[next].focus();return
+ }
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search();return}
+ if(e.key==='Escape'&&!dialog.open){if($('.hero-links[open]')) closeSocial(true);else if(nav.classList.contains('is-open')){showMenu(false);menu.focus()}}
+ const by={ArrowRight:7,ArrowLeft:-7,ArrowDown:1,ArrowUp:-1}
+ if(e.target.matches('.heat-cell') && (Object.hasOwn(by,e.key)||e.key==='Home'||e.key==='End')){
+  e.preventDefault();const days=all('.heat-cell',e.target.parentElement)
+  const next=e.key==='Home'?0:e.key==='End'?days.length-1:days.indexOf(e.target)+by[e.key]
+  days[Math.min(days.length-1,Math.max(0,next))].focus()
+ }
+})
+document.addEventListener('click',e=>{
+ const el=e.target
+
+ if(!el.closest('.hero-links')) closeSocial()
+ if(el.closest('.mobile-menu-trigger')){showMenu(!nav.classList.contains('is-open'));return}
+ if(!el.closest('.desktop-nav')) showMenu(false)
+ if(el.closest('.theme-button'))return window.portfolioPreference('theme',root.dataset.theme==='dark'?'light':'dark')
+ if(el.closest('.search-trigger'))return search()
+ const copy=el.closest('[aria-label="Copy email address"]');if(copy)return copyEmail(copy)
+ const audio=el.closest('.music-button');if(audio)return sound(audio)
+ const day=el.closest('.heat-cell');if(day)return selectDay(day)
+ const a=el.closest('a[href]');if(!a||a.target||a.hasAttribute('download')||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ const url=new URL(a.href);if(url.origin!==location.origin||!url.pathname.endsWith('/')||url.search)return
+ e.preventDefault();go(url)
+})
+currentPage()

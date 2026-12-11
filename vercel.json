@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "bash scripts/vercel-build.sh",
+  "outputDirectory": "dist",
+  "trailingSlash": true,
+  "rewrites": [
+    {
+      "source": "/api/spotify/",
+      "destination": "/api/spotify"
+    },
+    {
+      "source": "/api/contributions/",
+      "destination": "/api/contributions"
+    }
+  ]
+}

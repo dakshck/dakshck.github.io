@@ -1,0 +1,25 @@
+/* From Uiverse.io by Type-Delta — https://uiverse.io/Type-Delta/smart-fox-47
+   MIT, Copyright (c) Type-Delta. Scoped, recolored and adapted to an accessible motion preference. */
+.motion-toggle { display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--muted-foreground); font-size:.6875rem; white-space:nowrap; }
+.motion-toggle-icon { position:relative; width:35px; height:38px; display:inline-block; }
+.motion-toggle-icon input { position:absolute; opacity:0; width:100%; height:100%; inset:0; cursor:pointer; }
+.motion-toggle-icon svg { position:absolute; pointer-events:none; left:4px; top:6px; width:26px; height:26px; }
+.motion-toggle:has(input:focus-visible) { outline:2px solid var(--ring); outline-offset:3px; border-radius:3px; }
+.motion-toggle:hover { color:var(--foreground); }
+.motion-toggle-icon svg .line { transform:scaleX(0); }
+.motion-toggle-icon input:not(:checked) + svg .ballTrace { animation:ballTrace_toggleMotionOff9371A .3s ease 0s 1 forwards, ballTrace_toggleMotionOff9371B .1s steps(2,end) calc(.32s + var(--_appearOffset)) 1 forwards; }
+.motion-toggle-icon input:not(:checked) + svg .ball { animation:ball_toggleMotionOn9371A .3s ease 0s 1 forwards, ball_toggleMotionOn9371B .4s cubic-bezier(.165,.84,.45,1.11) .3s 1 forwards; }
+.motion-toggle-icon input:checked + svg circle { animation:ball_toggleMotionOff9371 .9s linear 0s 1 forwards; }
+.motion-toggle-icon input:checked + svg .line { animation:line_toggleMotionOff9371 .32s cubic-bezier(.075,.82,.165,1) .47s 1 forwards; }
+@keyframes ball_toggleMotionOff9371 {
+  0% { transform:translateX(0); } 6.66% { transform:translateX(calc(var(--_toCenterXOffset) * .45)); } 13.33% { transform:translateX(calc(var(--_toCenterXOffset) * .77)); } 20% { transform:translateX(calc(var(--_toCenterXOffset) * .9)); } 26.66% { transform:translateX(calc(var(--_toCenterXOffset) * .94)); }
+  33.33% { transform:translate(calc(var(--_toCenterXOffset) * .965 + 1px),2px); } 35% { transform:translate(calc(var(--_toCenterXOffset) * .988),1px); } 37% { transform:translate(calc(var(--_toCenterXOffset) * .991 + 1px),-1px); } 39% { transform:translate(calc(var(--_toCenterXOffset) * .995 - 1px),-2px); } 41% { transform:translate(calc(var(--_toCenterXOffset) * .999 + 1px),-1px); } 43% { transform:translate(calc(var(--_toCenterXOffset) * .75),1px); } 45%,100% { transform:translate(calc(var(--_toCenterXOffset) * .5),0); }
+}
+@keyframes line_toggleMotionOff9371 { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+@keyframes ball_toggleMotionOn9371A { from { transform:translate(calc(var(--_toCenterXOffset) * .5),0); } to { transform:translate(calc(var(--_toCenterXOffset) - 5.67px),0); } }
+@keyframes ball_toggleMotionOn9371B { from { transform:translate(calc(var(--_toCenterXOffset) - 5.67px),0); } to { transform:translate(0,0); } }
+@keyframes ballTrace_toggleMotionOff9371A { 0% { opacity:1; transform:translate(calc(var(--_toCenterXOffset) * .5),0); } 99.9% { opacity:1; transform:translate(calc(var(--_toCenterXOffset) - 5.67px),0); } 100% { opacity:0; transform:translate(calc(var(--_toCenterXOffset) - 5.67px),0); } }
+@keyframes ballTrace_toggleMotionOff9371B { from { opacity:0; transform:translate(0,0); } to { opacity:1; transform:translate(0,0); } }
+html[data-motion=reduced] .motion-toggle-icon input:checked + svg circle { transform:translate(calc(var(--_toCenterXOffset) * .5),0); }
+html[data-motion=reduced] .motion-toggle-icon input:checked + svg .line { transform:scaleY(1); }
+@media (prefers-reduced-motion: reduce) { .motion-toggle-icon input:checked + svg circle { transform:translate(calc(var(--_toCenterXOffset) * .5),0); } .motion-toggle-icon input:checked + svg .line { transform:scaleY(1); } }

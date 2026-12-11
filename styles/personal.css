@@ -1,0 +1,57 @@
+.byte-readout > label { font-size:.75rem; color:var(--muted-foreground); }
+.decimal-stepper { display:flex; width:104px; max-width:100%; height:44px; border:1px solid var(--input); border-radius:6px; background:var(--background); overflow:hidden; }
+.byte-readout .decimal-stepper input { appearance:textfield; -moz-appearance:textfield; border:0; width:100%; padding:3px 8px; font-size:1.125rem; outline-offset:-3px; }
+.decimal-stepper input::-webkit-inner-spin-button,.decimal-stepper input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.decimal-arrows { display:flex; flex-direction:column; width:26px; flex-shrink:0; border-left:1px solid var(--border); }
+.decimal-arrows button { flex:1; display:grid; place-items:center; background:var(--surface); border:0; color:var(--muted-foreground); }
+.decimal-arrows button + button { border-top:1px solid var(--border); }
+.decimal-arrows button:hover { background:var(--subtle); color:var(--foreground); }
+.decimal-arrows button:focus-visible { outline-offset:-2px; }
+.decimal-arrows button:disabled { opacity:.35; }
+.byte-readout > output { min-height:44px; display:flex; align-items:center; }
+.byte-readout .ascii-word { padding-top:0; }
+.personal-section { padding:28px; border:1px solid var(--personal-line); background:var(--personal-soft); border-radius:12px; }
+.personal-section .eyebrow,.personal-section .section-heading > svg { color:var(--personal); }
+.personal-section .section-intro { font-size:.9375rem; margin-bottom:24px; }
+.personal-section .section-heading { margin-bottom:16px; }
+.game-shelf { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.game-card { border:1px solid var(--personal-line); border-radius:8px; overflow:hidden; background:var(--background); }
+.game-art { position:relative; height:115px; overflow:hidden; display:none; align-items:center; justify-content:center; color:var(--personal); background:var(--personal-soft); border-bottom:1px solid var(--personal-line); }
+.game-monogram { font:500 5.4rem/1 Georgia,serif; letter-spacing:-.1em; z-index:1; opacity:.8; transform:translateX(-3px); }
+.game-abbreviation { position:absolute; left:13px; bottom:10px; font:.625rem/1 var(--font-mono); letter-spacing:.1em; }
+.game-orbit { position:absolute; width:190px; height:190px; border:1px solid var(--personal-line); border-radius:50%; transform:rotate(-30deg) scaleY(.5); }
+.game-orbit::after { content:''; position:absolute; inset:12px; border:1px solid var(--personal-line); border-radius:50%; }
+.game-info { padding:17px; }
+.game-complete { display:inline-flex; align-items:center; gap:5px; font:.625rem/1.5 var(--font-mono); text-transform:uppercase; letter-spacing:.04em; color:var(--personal); }
+.game-info h3 { font-size:.9375rem; line-height:1.5; margin-top:7px; letter-spacing:-.02em; }
+.game-info h3 a { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.game-info h3 svg { flex-shrink:0; margin-top:4px; opacity:.6; }
+.game-info h3 a:hover { color:var(--personal); }
+.game-info p { color:var(--muted-foreground); font-size:.75rem; margin-top:5px; }
+.listening-card { display:flex; align-items:center; gap:15px; border-top:1px solid var(--personal-line); padding-top:23px; margin-top:24px; }
+.record-icon { width:54px; height:54px; flex-shrink:0; display:grid; place-items:center; border:1px solid var(--personal-line); border-radius:8px; color:var(--personal); background:var(--background); overflow:hidden; }
+.record-icon img { width:100%; height:100%; object-fit:cover; }
+.listening-content { min-width:0; flex:1; }
+.listening-label { display:flex; align-items:center; gap:6px; color:var(--personal); font-size:.6875rem; }
+.listening-content .track-empty { font-size:.875rem; color:var(--foreground); margin-top:5px; }
+.listening-note { font-size:.75rem; color:var(--muted-foreground); }
+.track-title { display:flex; gap:6px; align-items:center; font-size:1rem; font-weight:500; margin-top:5px; }
+.track-title:hover { color:var(--personal); }
+.listening-content p,.listening-content time { color:var(--muted-foreground); font-size:.75rem; }
+.record-rings { display:grid; place-items:center; width:45px; height:45px; position:relative; opacity:.6; }
+.record-rings i { position:absolute; inset:0; border:1px solid var(--personal); border-radius:50%; }
+.record-rings i:nth-child(2) { inset:7px; }.record-rings i:nth-child(3) { inset:17px; background:var(--personal); }
+.music-control { position:fixed; right:max(18px,env(safe-area-inset-right)); bottom:max(18px,env(safe-area-inset-bottom)); z-index:45; }
+.music-button { display:flex; align-items:center; gap:9px; min-height:43px; padding:0 13px; border:1px solid var(--input); border-radius:30px; background:var(--popover); color:var(--muted-foreground); box-shadow:0 4px 20px #00000012; font-size:.75rem; }
+.music-button:hover,.music-button.is-playing { color:var(--foreground); border-color:var(--ring); }
+.sound-bars { height:14px; display:flex; align-items:center; gap:2px; margin-left:2px; }
+.sound-bars i { width:2px; height:3px; border-radius:2px; background:currentColor; }
+.is-playing .sound-bars i { animation:sound-wave 1.1s ease-in-out infinite alternate; height:11px; }
+.is-playing .sound-bars i:nth-child(2) { animation-delay:-.7s; height:7px; }.is-playing .sound-bars i:nth-child(3) { animation-delay:-.4s; height:13px; }.is-playing .sound-bars i:nth-child(4) { animation-delay:-.9s; height:5px; }
+@keyframes sound-wave { from { transform:scaleY(.35); } to { transform:scaleY(1); } }
+.music-error { position:absolute; bottom:53px; right:0; width:220px; background:var(--popover); color:var(--foreground); padding:12px; border:1px solid var(--border); border-radius:8px; font-size:.75rem; }
+footer.site-footer { padding-bottom:90px; }
+@media(max-width:540px) {
+  .personal-section { padding:21px 17px; } .game-shelf { gap:11px; } .game-art { height:90px; } .game-monogram { font-size:4.4rem; } .game-info { padding:12px; } .game-info h3 { font-size:.8125rem; } .game-info h3 svg { display:none; } .game-info p { font-size:.6875rem; } .game-abbreviation { font-size:.5625rem; } .record-rings { display:none; } .listening-card { gap:11px; } .record-icon { width:45px; height:45px; }
+  .byte-readout > label { font-size:.6875rem; } .byte-readout .decimal-stepper input { padding:3px 5px; font-size:1rem; } .decimal-arrows { width:24px; } .music-button { min-height:41px; padding:0 11px; } .music-control { right:12px; bottom:12px; }
+}

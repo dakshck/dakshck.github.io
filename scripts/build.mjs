@@ -1,0 +1,19 @@
+import {spawnSync} from 'node:child_process'
+import {mkdirSync,cpSync,rmSync,existsSync} from 'node:fs'
+import path from 'node:path'
+process.env.BUILD_YEAR = String(new Date().getUTCFullYear())
+function run(executable,args){
+ const result=spawnSync(executable,args,{stdio:'inherit'})
+ if(result.error) throw result.error
+ if(result.status!==0) process.exit(result.status??1)
+}
+run('trunk',['build','--release','--locked'])
+// Only the generated output directory is replaced.
+const out=path.resolve('dist')
+if(existsSync(out)) rmSync(out,{recursive:true})
+mkdirSync(out,{recursive:true})
+cpSync('public',out,{recursive:true})
+cpSync('.trunk',out,{recursive:true,filter:f=>!['index.html','.trunk-lock'].includes(path.basename(f))})
+run(process.execPath,['node_modules/@tailwindcss/cli/dist/index.mjs','-i','styles/entry.css','-o','dist/site.css','--minify'])
+run('cargo',['run','--locked','--quiet','--bin','prerender'])
+run(process.execPath,['scripts/check-static.mjs'])

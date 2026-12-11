@@ -1,0 +1,5 @@
+[build]
+target="client.html"
+dist=".trunk"
+public_url="/"
+filehash=true
