@@ -91,6 +91,7 @@ console.log(pages.size+' prerendered pages, '+checked+' internal references, cal
 
 assert.equal(home.querySelector('header .wordmark').textContent,'dakshck')
 assert.equal(home.querySelectorAll('.hero-links nav a').length,4)
+assert.equal(home.querySelectorAll('#hero-socials svg').length,0)
 for(const route of ['/', '/about/']) {
  const handle=pages.get(route).querySelector('.primary-contact a[href^="mailto:"] + .contact-discord')
  assert.equal(handle?.textContent,'dakshck')

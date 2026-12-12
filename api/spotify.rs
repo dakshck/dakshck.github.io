@@ -214,7 +214,8 @@ async fn payload() -> (Value, u32) {
 
         Err(Failure::RateLimit(seconds)) => (json!({"status": "rate-limited"}), seconds),
 
-        Err(Failure::Unavailable) => (json!({"status": "unavailable"}), 30),
+        // Retry a transient outage on the next poll, keeping rate limits separate.
+        Err(Failure::Unavailable) => (json!({"status": "unavailable"}), 2),
     }
 }
 

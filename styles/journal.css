@@ -114,13 +114,6 @@ dialog.command-dialog {
 .hero-links summary { display:inline-flex; align-items:center; min-height:38px; cursor:pointer; list-style:none; }
 .hero-links summary::-webkit-details-marker { display:none; }
 .hero-links summary:hover,.hero-links[open] summary { color:var(--foreground); }
-#hero-socials { position:absolute; z-index:4; right:0; top:100%; padding:3px 7px; display:flex; align-items:center; gap:3px; width:max-content; border:1px solid var(--border); background:var(--popover); border-radius:6px; }
-.hero-links[open] #hero-socials { animation:brand-expand .18s ease-out; }
-#hero-socials a { display:inline-flex; align-items:center; gap:5px; min-height:34px; padding:0 6px; font:.7rem/1.4 var(--font-sans); color:var(--muted-foreground); }
-#hero-socials a:hover {
-  color: var(--foreground);
-  background: transparent;
-}
 .primary-contact { display:grid; justify-items:start; gap:3px; }
 .primary-contact .contact-discord { gap:7px; }
 .contact-actions:has(.primary-contact) { align-items:start; }
@@ -222,12 +215,13 @@ dialog.command-dialog {
               transform 120ms ease;
 }
 
-#hero-socials a:hover {
-  transform: translateX(-3px);
+#hero-socials a:is(:hover,:focus-visible) {
+  color: var(--foreground);
 }
-
-#hero-socials a svg {
-  display: none;
+@media (hover:hover) {
+  html[data-motion="full"] #hero-socials a:hover {
+    transform: translateY(2px);
+  }
 }
 
 .hero-links[open] #hero-socials {

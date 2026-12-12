@@ -20,9 +20,7 @@
 .journal-rule { height: 1px; flex: 1; background: var(--border); }
 .introduction .hero-links { z-index: 13; flex-basis:auto; margin-left: auto; }
 .introduction #hero-socials { position:absolute; flex-direction:row; gap:16px; top:100%; }
-.introduction #hero-socials a { display: inline-flex; gap: 5px; font: .79rem var(--font-sans); text-transform:none; }
-.introduction #hero-socials a:hover { transform:none; color:var(--foreground); }
-.introduction #hero-socials svg { display:block; width:14px; height:14px; }
+.introduction #hero-socials a { font: .79rem var(--font-sans); text-transform:none; }
 .introduction .identity-row { margin-top: 33px; gap:18px; }
 .introduction .hero-statement { line-height:1.35; margin-top:36px; }
 .introduction .hero-description { line-height:1.7; }
@@ -59,7 +57,7 @@
   margin: -7px -9px;
 }
 .kicker-location summary::-webkit-details-marker { display: none; }
-.kicker-location summary:hover, .kicker-location[open] summary { background: var(--subtle); color: var(--foreground); }
+.kicker-location summary:hover, .kicker-location[open] summary { background: transparent; color: var(--foreground); }
 .local-dot {
   width: 4px;
   height: 4px;
@@ -134,7 +132,6 @@ html[data-motion=full] :is(#activity-tip, .local-panel) { animation: reveal-hero
 @media(max-width:360px) {
   .introduction .page-kicker { gap:5px; }
   .introduction #hero-socials { gap: 11px; }
-  .introduction #hero-socials svg { display:none; }
   .journal-rule { display:none; }
 }
 
