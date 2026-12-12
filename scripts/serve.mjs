@@ -15,7 +15,7 @@ async function api(name){
  let body
  try{await access(binary);body=JSON.parse((await exec(path.resolve(binary),['--local'],{timeout:20000})).stdout)}
  catch{body=name==='spotify'?{status:'unavailable'}:{source:'Snapshot',calendar:JSON.parse(await readFile('content/calendar.json','utf8'))}}
- previewCache.set(name,{body,expires:Date.now()+(name==='spotify'?40000:1800000)})
+ previewCache.set(name,{body,expires:Date.now()+(name==='spotify'?5000:1800000)})
  return body
 }
 await access(path.join(root,'index.html')).catch(()=>{throw Error('Build the portfolio first with npm run build.')})

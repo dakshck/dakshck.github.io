@@ -156,7 +156,7 @@ document.body.append(dialog)
 const field=$('input',dialog), results=$('.command-results',dialog)
 const commands=[
  ['Home','/'],['All projects','/projects/'],['Learning journey','/learning/'],['About Daksh','/about/'],['Say hello','/#contact'],
- ['Selected projects','/#projects'],['GitHub activity','/#github'],['GitHub contributions','/#calendar-title'],['Off the clock · games and Spotify','/#off-clock'],
+ ['Selected projects','/#projects'],['GitHub activity','/#github'],['GitHub contributions','/#calendar-title'],['Off the clock · games and ListenBrainz','/#off-clock'],
  ['Taskman · C','/projects/taskman/'],['Filepeek · C','/projects/filepeek/'],['Portfolio source','https://github.com/dakshck/dakshck.github.io'],
  ['GitHub profile','https://github.com/dakshck'],['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']
 ]

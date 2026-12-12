@@ -25,7 +25,7 @@ fn clock(ms: u64) -> String {
 fn Empty(message: &'static str) -> impl IntoView {
     view! {<div class="song-layout presence-empty">
       <span class="presence-disc" aria-hidden="true"><i></i></span>
-      <div><span class="presence-label">"Spotify"</span><p class="presence-message">{message}</p></div>
+      <div><span class="presence-label">"ListenBrainz"</span><p class="presence-message">{message}</p></div>
     </div>}
 }
 
@@ -40,17 +40,15 @@ fn card(song: Option<Listening>) -> AnyView {
         "paused" => "Paused",
         "empty" => return view! {<Empty message="No recent tracks to share."/>}.into_any(),
         "rate-limited" => {
-            return view! {<Empty message="Spotify is busy. Check back soon."/>}.into_any();
+            return view! {<Empty message="ListenBrainz is busy. Check back soon."/>}.into_any();
         }
         _ => return view! {<Empty message="Listening activity is unavailable."/>}.into_any(),
     };
-    let Some(url) = song
-        .url
-        .filter(|s| s.starts_with("https://open.spotify.com/track/"))
-    else {
-        return view! {<Empty message="Track details are unavailable."/>}.into_any();
-    };
-    let image = song.image.filter(|s| s.starts_with("https://i.scdn.co/"));
+    let url = song.url.filter(|s| s.starts_with("https://"));
+    let image = song.image.filter(|s| {
+        s.starts_with("https://i.scdn.co/") || s.starts_with("https://coverartarchive.org/")
+    });
+    let image_failed = RwSignal::new(false);
     let timeline = song
         .duration_ms
         .filter(|d| *d > 0 && playing)
@@ -60,14 +58,20 @@ fn card(song: Option<Listening>) -> AnyView {
     view!{
       <div class="song-layout presence-track" data-state=song.status>
         <div class="presence-cover">{if let Some(src)=image{
-            view!{<img src=src alt="" width="72" height="72"/>}.into_any()
+            view!{<Show when=move||!image_failed.get() fallback=||view!{<span class="presence-disc" aria-hidden="true"><i></i></span>}>
+              <img src=src.clone() alt="" width="72" height="72" on:error=move|_|image_failed.set(true)/>
+            </Show>}.into_any()
         } else { view!{<span class="presence-disc" aria-hidden="true"><i></i></span>}.into_any() }}</div>
         <div class="presence-body"><div class="presence-heading">
-          <span class="presence-label">"Spotify"
+          <span class="presence-label">"ListenBrainz"
             {playing.then(|| view!{<span class="presence-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>})}
           </span>
           <span class="presence-state"><span class="presence-dot" aria-hidden="true"></span>{label}</span></div>
-          <a class="presence-title" href=url>{song.title.unwrap_or_default()}<span aria-hidden="true">" ↗"</span></a>
+          {if let Some(url)=url {
+              view!{<a class="presence-title" href=url rel="noreferrer">{song.title.unwrap_or_default()}<span aria-hidden="true">" ↗"</span></a>}.into_any()
+          } else {
+              view!{<span class="presence-title">{song.title.unwrap_or_default()}</span>}.into_any()
+          }}
           <p class="presence-byline">{song.artist.unwrap_or_default()}{song.album.filter(|s|!s.is_empty()).map(|album|view!{<span>" · "{album}</span>})}</p>
           {timeline.map(|((duration,position),observed)| {
             let position=position.min(duration);
