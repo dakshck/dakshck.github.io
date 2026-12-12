@@ -1,12 +1,11 @@
 import {getCache} from '@vercel/functions'
 import sanitizeHtml from 'sanitize-html'
-import MarkdownIt from 'markdown-it'
+import {md,render} from './markdown.mjs'
+export {render} from './markdown.mjs'
 import {compile} from 'html-to-text'
 import {XMLParser} from 'fast-xml-parser'
 import {readFile} from 'node:fs/promises'
 
-const md = new MarkdownIt({html:false, breaks:true}).disable('image')
-md.validateLink = link => /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(link)
 const escape = md.utils.escapeHtml
 const text = compile({wordwrap:false, selectors:[
   {selector:'img',format:'skip'}, {selector:'a',options:{ignoreHref:true}},
@@ -20,9 +19,6 @@ export function digest(html) {
   const summary=lead?text(lead).replace(/\s+/g,' ').trim():plain
   const excerpt=summary.length<=135?summary:summary.slice(0,132).replace(/\s+\S*$/,'')+'…'
   return {minutes,excerpt}
-}
-export function render(body) {
-  return md.render(body).replace(/<(\/?)h1>/g,'<$1h2>')
 }
 
 // Keep the same semantic tags as the site's Markdown renderer. Medium sends HTML
@@ -55,7 +51,10 @@ function pastedMarkdown(html) {
     if (divider.test(line) && /[—–]/.test(line)) return '---'
     if (/^\s*\|(?:\s*:?[\s—–-]+:?\s*\|)+\s*$/.test(line))
       return line.split('|').map(cell=>cell.replace(/\s/g,'').replace(/[—–-]+/g,'---')).join('|')
-    return line.replace(/^(\s+)— /,'$1 - ')
+    if (/^\s*<!\s*[—–]/.test(line) && /→\s*$/.test(line)) return ''
+    return line.replace(/^(>\s*)— (?=\[[ xX]\])/,'$1- ')
+      .replace(/^(\s+)— /,'$1 - ')
+      .replace(/^ (\d+[.)] )/,'   $1')
   })
   return render(normalized.join('\n').trim())
 }
@@ -104,7 +103,7 @@ export function parseMedium(xml) {
 }
 // Each visit checks the public feed. Reuse parsed posts when Medium confirms
 // its feed is unchanged. Keep a last successful copy for upstream outages.
-const feedCacheKey='dakshck-medium-rss-v2'
+const feedCacheKey='dakshck-medium-rss-v3'
 function runtimeCache() {
   try { return process.env.VERCEL==='1'?getCache():null } catch { return null }
 }

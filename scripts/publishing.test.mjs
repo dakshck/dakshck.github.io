@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
+import {JSDOM} from 'jsdom'
 import {createClient} from '@libsql/client'
 import {handle} from '../integration/content.mjs'
 import {storage} from '../integration/store.mjs'
@@ -171,6 +172,27 @@ test('pasted Markdown from Medium renders block structure and leaves metadata ou
   assert.equal(story.excerpt,'Some bold text.')
   assert.match(story.body,/<h2>Values<\/h2>/)
   assert.match(story.body,/<table>/)
-  assert.match(story.body,/<code class="language-c">#include &lt;stdio.h&gt;/)
+  const code=JSDOM.fragment(story.body).querySelector('pre[data-language=c] code.language-c')
+  assert.equal(code.textContent.trim(),'#include <stdio.h>')
+  assert.ok(code.querySelector('.hljs-keyword'))
   assert.doesNotMatch(story.body,/title: Test/)
+})
+
+test('reader renders note formatting without exposing comment text or changing source examples',()=>{
+  const source='Visible %%private note%% <!-- private HTML -->\n\n<kbd>Ctrl</kbd> + H<sub>2</sub>O and ==marked==\n\n'+
+    '> [!tip]- More\n> > [!note] A **label**\n> > Hello\n\n- [x] Finished\n- [ ] Next\n\n'+
+    '\x60\x60\x60html\n<kbd>Ctrl</kbd> %%literal%%\n\x60\x60\x60\n\n'+
+    '<script>bad()</script><kbd onclick="bad()">K</kbd>'
+  const doc=JSDOM.fragment(render(source))
+  assert.equal(doc.querySelector('details.story-callout summary').textContent,'More')
+  assert.equal(doc.querySelector('details').open,false)
+  assert.ok(doc.querySelector('details aside.story-callout'))
+  assert.equal(doc.querySelectorAll('.task-list-item input:disabled').length,2)
+  assert.ok(doc.querySelector('.task-list-item input').checked)
+  assert.equal(doc.querySelector('mark').textContent,'marked')
+  assert.equal(doc.querySelector('sub').textContent,'2')
+  assert.equal(doc.querySelector('kbd').textContent,'Ctrl')
+  assert.equal(doc.querySelector('[onclick],script'),null)
+  assert.doesNotMatch(doc.textContent,/private (?:note|HTML)|bad\(\)/)
+  assert.match(doc.querySelector('pre').textContent,/<kbd>Ctrl<\/kbd> %%literal%%/)
 })

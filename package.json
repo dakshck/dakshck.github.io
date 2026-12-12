@@ -15,7 +15,8 @@
     "test:publishing": "node --test scripts/publishing.test.mjs",
     "spotify:authorize": "node scripts/spotify-authorize.mjs",
     "postinstall": "npm run build:content",
-    "build:content": "esbuild integration/content.mjs --bundle --platform=node --format=cjs --target=node22 --outfile=.build/content.cjs"
+    "build:content": "esbuild integration/content.mjs --bundle --platform=node --format=cjs --target=node22 --outfile=.build/content.cjs",
+    "prebuild": "npm run build:content"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
@@ -27,8 +28,12 @@
     "@libsql/client": "0.18.0",
     "@vercel/functions": "4.0.0",
     "fast-xml-parser": "5.12.1",
+    "highlight.js": "11.12.0",
     "html-to-text": "10.0.1",
     "markdown-it": "15.0.3",
+    "markdown-it-footnote": "4.0.0",
+    "markdown-it-mark": "4.0.0",
+    "markdown-it-task-lists": "2.1.1",
     "sanitize-html": "2.18.2",
     "socket.io-client": "4.8.4"
   }
