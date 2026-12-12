@@ -142,6 +142,10 @@ fn main() -> Result<()> {
     let year = env::var("BUILD_YEAR").unwrap_or_else(|_| cal.captured[..4].to_string());
     let mut header = read("content/header.html")?;
     let footer = read("content/footer.html")?.replace("{{YEAR}}", &year);
+    put(
+        "dist/write/index.html",
+        &read("content/write.html")?.replace("{{YEAR}}", &year),
+    )?;
     let music = read("content/music.html")?;
     let bundle = read(".trunk/index.html")?;
     // Trunk emits a module initializer and optional preloads. The bootstrap belongs in every route.
@@ -215,7 +219,7 @@ fn main() -> Result<()> {
     if !notes.is_empty() {
         header = header.replace(
             "<a href=\"/about/\">",
-            "<a href=\"/notes/\">Notes</a><a href=\"/about/\">",
+            "<a href=\"/notes/\">notes</a><a href=\"/about/\">",
         );
         let items = notes
             .iter()

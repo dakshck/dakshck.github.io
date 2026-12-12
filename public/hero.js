@@ -64,8 +64,20 @@ export function setupHero() {
   const timer = setInterval(tick, 15000)
   location.addEventListener('toggle', tick, options)
   document.addEventListener('visibilitychange', tick, options)
-  updateRing(avatar)
-  document.querySelector('#calendar-app')?.addEventListener('calendar-ready', () => updateRing(avatar), options)
+  let labels
+  function syncCalendar() {
+    updateRing(avatar)
+    labels?.disconnect()
+    const strip=document.querySelector('.calendar-scroll')
+    if (!strip || !window.IntersectionObserver) return
+    // Keep partial month names out of the right-aligned viewport.
+    labels = new IntersectionObserver(entries=>{
+      for(const e of entries) e.target.style.visibility=e.intersectionRatio<.98?'hidden':''
+    },{root:strip,threshold:.98})
+    strip.querySelectorAll('.calendar-months span').forEach(el=>labels.observe(el))
+  }
+  syncCalendar()
+  document.querySelector('#calendar-app')?.addEventListener('calendar-ready',syncCalendar,options)
 
   function showTip(show) {
     tip.hidden = !show
@@ -101,6 +113,7 @@ export function setupHero() {
     }
   }, options)
   return () => {
+    labels?.disconnect()
     clearInterval(timer)
     controller.abort()
   }

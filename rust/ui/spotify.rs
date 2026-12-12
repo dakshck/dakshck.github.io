@@ -1,9 +1,9 @@
 use super::data;
 use leptos::{leptos_dom::helpers::window_event_listener_untyped, prelude::*};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use wasm_bindgen_futures::spawn_local;
 
-#[derive(Clone, Deserialize, PartialEq)]
+#[derive(Clone, Deserialize, Serialize, PartialEq)]
 struct Listening {
     status: String,
     title: Option<String>,
@@ -20,6 +20,30 @@ impl Listening {
         matches!(self.status.as_str(), "playing" | "recent" | "paused")
             && self.title.as_ref().is_some_and(|s| !s.trim().is_empty())
             && self.artist.as_ref().is_some_and(|s| !s.trim().is_empty())
+    }
+}
+
+// A cached track can be shown as history, never as proof of current playback.
+fn cached_track(key: &str) -> Option<Listening> {
+    let storage = window().local_storage().ok()??;
+    let raw = storage.get_item(key).ok()??;
+    let (when, mut song): (f64, Listening) = serde_json::from_str(&raw).ok()?;
+    let age = web_sys::js_sys::Date::now() - when;
+    if !song.has_track() || !(0.0..604_800_000.0).contains(&age) {
+        return None;
+    }
+    song.status = "recent".into();
+    Some(song)
+}
+fn save_track(key: &str, song: Option<&Listening>) {
+    if let Ok(Some(storage)) = window().local_storage() {
+        if let Some(song) = song {
+            if let Ok(data) = serde_json::to_string(&(web_sys::js_sys::Date::now(), song)) {
+                let _ = storage.set_item(key, &data);
+            }
+        } else {
+            let _ = storage.remove_item(key);
+        }
     }
 }
 
@@ -83,7 +107,7 @@ fn Track(song: Listening) -> impl IntoView {
             </div>
             <div class="presence-actions">
                 {duration.map(|length| view!{<span class="presence-duration">{length}</span>})}
-                <a class="presence-open" href=link aria-label=open_label.clone() title=open_label rel="noreferrer" target="_blank">
+                <a class="presence-open" href=link aria-label=open_label.clone() data-tip=open_label rel="noreferrer" target="_blank">
                     {spotify.then(||view!{
                         <svg class="service-icon" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
                             <circle cx="12" cy="12" r="11"/>
@@ -103,7 +127,13 @@ pub fn Spotify() -> impl IntoView {
         .get_element_by_id("spotify-app")
         .and_then(|el| el.get_attribute("data-webhook"))
         .is_some_and(|mode| mode == "on");
-    let track = RwSignal::new(None::<Listening>);
+    let listener_name = document()
+        .get_element_by_id("spotify-app")
+        .and_then(|el| el.get_attribute("data-listener"))
+        .unwrap_or_default();
+    let key = format!("dakshck:last-listen:{listener_name}");
+    let track = RwSignal::new(cached_track(&key));
+    let cache_key = StoredValue::new(key);
     let message = RwSignal::new(None::<&'static str>);
     let pending = RwSignal::new(false);
     let queued = RwSignal::new(false);
@@ -146,16 +176,26 @@ pub fn Spotify() -> impl IntoView {
                     continue;
                 }
                 if result.as_ref().is_some_and(|song| song.status == "empty") {
-                    message.set(Some("No recent music to show."));
+                    message.set(Some("No recent listens."));
+                    cache_key.with_value(|key| save_track(key, None));
                     if track.with_untracked(Option::is_some) {
                         track.set(None);
                     }
                 } else if let Some(song) = result.filter(Listening::has_track) {
                     if track.with_untracked(|prev| prev.as_ref() != Some(&song)) {
+                        cache_key.with_value(|key| save_track(key, Some(&song)));
                         track.set(Some(song));
                     }
                 } else if track.with_untracked(Option::is_none) {
-                    message.set(Some("Music is temporarily unavailable."));
+                    message.set(Some("Listening history is offline."));
+                } else if track
+                    .with_untracked(|prev| prev.as_ref().is_some_and(|s| s.status == "playing"))
+                {
+                    track.update(|prev| {
+                        if let Some(last) = prev {
+                            last.status = "recent".into();
+                        }
+                    });
                 }
                 pending.set(false);
                 break;

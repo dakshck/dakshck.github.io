@@ -26,6 +26,7 @@
     "fast-xml-parser": "5.12.1",
     "html-to-text": "10.0.1",
     "markdown-it": "15.0.3",
+    "sanitize-html": "2.18.2",
     "socket.io-client": "4.8.4"
   }
 }

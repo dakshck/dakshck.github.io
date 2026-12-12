@@ -101,18 +101,19 @@
   margin: 6px 0 15px;
   font: .65rem/1.4 var(--font-mono);
 }
-.local-links { display: flex; gap: 8px; }
+.local-links { display:flex; align-items:center; gap:20px; margin-bottom:-5px; }
 .local-links a {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--subtle);
-  padding: 7px 12px;
-  border-radius: 20px;
-  font-size: .8rem;
-  color: var(--foreground);
+  display:inline-flex;
+  align-items:center;
+  min-height:32px;
+  font-size:.81rem;
+  color:var(--muted-foreground);
+  transition:color 120ms ease, transform 120ms ease;
 }
-.local-links a:hover { background: var(--border); }
+.local-links a:is(:hover,:focus-visible) { color:var(--foreground); }
+@media (hover:hover) {
+  html[data-motion=full] .local-links a:hover { transform:translateY(2px); }
+}
 html[data-motion=full] :is(#activity-tip, .local-panel) { animation: reveal-hero .16s ease-out; }
 @keyframes reveal-hero { from { opacity: 0; transform: translateY(-4px); } }
 @media(max-width: 560px) {

@@ -8,9 +8,9 @@
   <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/site.css">
   <script src="/preferences.js"></script>
-  <script type="module" src="/admin/publish.js"></script>
+  <script type="module" src="/write/publish.js"></script>
 </head>
-<body>
+<body class="writing-page"><div class="site-shell">
 <main class="studio">
   <div class="studio-bar">
     <a class="wordmark" href="/">dakshck</a>
@@ -18,10 +18,10 @@
     <button id="logout" type="button" hidden>Sign out</button>
   </div>
   <form id="sign-in" method="post" hidden>
-    <h1>Sign in to write.</h1>
-    <label>Username<input name="username" autocomplete="username" required maxlength="128"></label>
-    <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
-    <button class="ink">Sign in</button>
+    <h1>sign in</h1>
+    <label><span class="sr-only">Username</span><input placeholder="username" name="username" autocomplete="username" required maxlength="128"></label>
+    <label><span class="sr-only">Password</span><input placeholder="password" name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
+    <button class="ink">continue <span aria-hidden="true">→</span></button>
   </form>
   <form id="compose" method="post" hidden>
     <div class="writing-tools">
@@ -38,7 +38,21 @@
     </div>
   </form>
   <p role="status" id="message"></p>
+  <details id="setup" hidden>
+    <summary>Software &amp; gear</summary>
+    <form id="setup-form" method="post">
+      <p>One item per line. Leave a list empty to hide it.</p>
+      <div class="setup-fields">
+        <label>Software<textarea name="software" rows="6" maxlength="3000"></textarea></label>
+        <label>Gear<textarea name="gear" rows="6" maxlength="3000"></textarea></label>
+      </div>
+      <button>Save changes →</button>
+      <output role="status"></output>
+    </form>
+  </details>
   <section id="library" hidden><h2>Your writing</h2><div></div></section>
 </main>
+<footer class="write-footer"><a href="/">© {{YEAR}} dakshck</a><span>Built in Rust</span></footer>
+</div>
 </body>
 </html>

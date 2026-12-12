@@ -1,6 +1,6 @@
 import {ipAddress} from '@vercel/functions'
 import {createClient} from '@libsql/client/web'
-import {storage,Problem} from '../integration/store.mjs'
+import {storage,Problem,defaultSetup} from '../integration/store.mjs'
 import {origin,page,medium} from '../integration/writing.mjs'
 
 const privateHeaders = {'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'}
@@ -32,7 +32,7 @@ async function readInput(request,url) {
   throw new Problem(400,'Check the form and try again.')
 }
 
-async function publicPage(url,store) {
+async function publicPage(url,store,stories) {
   // Support both the public pathname and the query string supplied by rewrites.
   const match=/^\/(reads|projects\/notes)\/([a-z0-9-]+)\/?$/.exec(url.pathname)
   const kind=match ? (match[1]==='reads'?'read':'project') :
@@ -40,14 +40,23 @@ async function publicPage(url,store) {
   const slug=match?.[2] || url.searchParams.get('slug')
   if (kind==='sitemap') {
     const items=store?(await Promise.all([store.list('read'),store.list('project')])).flat():[]
+    items.push(...await stories().catch(()=>[]))
     const urls=items.map(e=>'<url><loc>'+origin()+e.href+'</loc><lastmod>'+new Date(e.updated).toISOString()+'</lastmod></url>')
     return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.join('')+'</urlset>',
       {headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-cache'}})
   }
-  if (kind==='medium') return json({items:await medium()})
+  if (kind==='setup') return json(store?await store.setup():defaultSetup)
+  if (kind==='medium') {
+    const items=(await stories()).map(({body,...summary})=>summary)
+    return json({items})
+  }
   if (!['project','read'].includes(kind)) return json({error:'Unknown collection.'},404)
   if (!slug) return json({items:store?await store.list(kind):[]})
-  const row=store && /^[a-z0-9-]{1,100}$/.test(slug) && await store.entry(kind,slug)
+  // Medium post IDs are stable even when an author changes the title.
+  const id=kind==='read' && /^[a-z0-9-]{1,70}-([a-f0-9]{12})$/.exec(slug)?.[1]
+  const row=id
+    ? (await stories()).find(item=>item.slug.endsWith('-'+id))
+    : store && /^[a-z0-9-]{1,100}$/.test(slug) && await store.entry(kind,slug)
   if (!row) return new Response('<!doctype html><title>Page not found</title><h1>Page not found.</h1><a href="/">Back home</a>',
     {status:404,headers:{...privateHeaders,'Content-Type':'text/html; charset=utf-8'}})
   return new Response(await page(row),{headers:{
@@ -56,10 +65,10 @@ async function publicPage(url,store) {
   }})
 }
 
-export async function handle(request,store,env=process.env) {
+export async function handle(request,store,env=process.env,stories=medium) {
   try {
     const url=new URL(request.url)
-    if (request.method==='GET' || request.method==='HEAD') return await publicPage(url,store)
+    if (request.method==='GET' || request.method==='HEAD') return await publicPage(url,store,stories)
     if (request.method!=='POST') return json({error:'Unsupported method.'},405)
     const input=await readInput(request,url)
     if (!store) throw new Problem(503,'Connect Turso to this deployment to enable publishing.')

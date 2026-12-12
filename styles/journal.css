@@ -16,6 +16,7 @@ html[data-motion=full] .text-generate { animation:brand-expand .38s ease-out; }
 .calendar-scroll::-webkit-scrollbar { display:none; }
 .calendar-strip { direction:ltr; width:max-content; margin-left:auto; }
 .calendar-strip .calendar-months { padding-inline:2px; }
+.calendar-months span { width:max-content; }
 .calendar-months span:last-child { justify-self:end; }
 .calendar-months,.calendar-days { display:grid; grid-auto-columns:var(--cell); column-gap:var(--gap); width:max-content; }
 .calendar-months { height:20px; font: .62rem/1.5 var(--font-mono); color:var(--muted-foreground); }
@@ -31,7 +32,10 @@ html[data-motion=full] .text-generate { animation:brand-expand .38s ease-out; }
 .intensity-4,.heat-key i:nth-of-type(5) { background:var(--heat-4); color:var(--background); }
 .calendar-foot { margin-top:8px; min-height:21px; font-size:.62rem; }
 #calendar-app { position:relative; }
-.calendar-tooltip { position:absolute; z-index:3; width:max-content; max-width:100%; display:grid; gap:2px; padding:7px 10px; background:var(--popover); color:var(--foreground); border:1px solid var(--input); border-radius:6px; box-shadow:0 3px 10px #00000013; }
+.calendar-tooltip { position:absolute; top:0; left:0; z-index:3; width:126px; pointer-events:none; max-width:100%; display:grid; gap:2px; padding:7px 10px; background:var(--popover); color:var(--foreground); border:1px solid var(--input); border-radius:6px; box-shadow:0 3px 10px #00000013; }
+html[data-motion=full] .calendar-tooltip.gliding { transition:transform 185ms cubic-bezier(.2,.84,.32,1.13); }
+html[data-motion=full] .calendar-tooltip.gliding::after { transition:left 165ms cubic-bezier(.2,.84,.32,1.08); }
+html[data-motion=full] .heat-cell { transition:transform 145ms cubic-bezier(.25,.84,.32,1.28); }
 .calendar-tooltip time { color:var(--muted-foreground); font:.62rem/1.5 var(--font-mono); }
 .calendar-tooltip strong { font:550 .78rem/1.4 var(--font-sans); }
 .calendar-tooltip::after { content:''; position:absolute; left:clamp(8px,var(--tip-anchor),calc(100% - 8px)); width:6px; height:6px; background:var(--popover); border:solid var(--input); border-width:0 1px 1px 0; }
@@ -57,14 +61,6 @@ html[data-motion=full] .text-generate { animation:brand-expand .38s ease-out; }
 html[data-motion=full] .byte-bloom svg { animation: sprout .75s cubic-bezier(.22,.85,.32,1); }
 html[data-motion=full] .byte-trace { animation: brand-expand .45s .3s both; }
 @keyframes sprout { from { opacity: 0; transform: scale(.3) rotate(-14deg); } }
-.personal-section { background:var(--surface); border-color:var(--border); }
-.game-card { border-color:var(--border); }
-.game-card:hover { border-color:var(--personal-line); }
-.personal-section .section-heading > svg { opacity:.8; }
-.game-complete,.listening-label { color:var(--personal); }
-.listening-card { border-color:var(--border); }.song-layout { display:flex; align-items:center; gap:12px; }
-.song-layout img { width:54px; height:54px; border-radius:6px; object-fit:cover; }
-.listening-card:has(.song-layout img) .record-icon { display:none; }
 .footer-fineprint { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:12px; }
 .footer-fineprint p:last-child { text-align:right; }
 dialog.command-dialog {
@@ -108,7 +104,7 @@ dialog.command-dialog {
 @media(max-width:540px) {
  .desktop-nav.is-open { display:flex; flex-wrap:wrap; position:absolute; z-index:4; top:100%; left:0; right:0; margin:0; padding:5px; background:var(--popover); border:1px solid var(--border); border-radius:6px; }
  .calendar-caption { align-items:start; gap:4px; }.calendar-foot { min-height:36px; }
- .footer-links { flex-wrap:wrap; row-gap:7px; }.game-shelf { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .footer-links { flex-wrap:wrap; row-gap:7px; }
 }
 .hero-links { position:relative; margin-left:auto; flex-shrink:0; }
 .hero-links summary { display:inline-flex; align-items:center; min-height:38px; cursor:pointer; list-style:none; }

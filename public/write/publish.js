@@ -1,11 +1,18 @@
 const $ = selector=>document.querySelector(selector)
 const login=$('#sign-in'), form=$('#compose'), message=$('#message'), library=$('#library')
 const {kind,category,title,body}=form.elements
-let current, dirty=false
+const setupForm=$('#setup-form'), setupMessage=$('#setup-form output')
+let current, dirty=false, setupDirty=false, setupVersion
+function showSetup(data) {
+  setupVersion=data.updated
+  setupForm.elements.software.value=data.software
+  setupForm.elements.gear.value=data.gear
+  setupDirty=false
+}
 
 function signedIn(value) {
   login.hidden=value
-  form.hidden=library.hidden=$('#logout').hidden=!value
+  form.hidden=library.hidden=$('#setup').hidden=$('#logout').hidden=!value
   if (!value) login.elements.username.focus()
 }
 async function send(action,data={}) {
@@ -14,17 +21,17 @@ async function send(action,data={}) {
   })
   const payload=await response.json()
   if (response.status===401) signedIn(false)
-  if (!response.ok) throw Error(payload.error)
+  if (!response.ok) throw Object.assign(Error(payload.error),{status:response.status})
   return payload
 }
 let busy=false
-async function perform(fn) {
+async function perform(fn,output=message) {
   if (busy) return
   busy=true
-  message.textContent=''
+  output.textContent=''
   for (const el of document.querySelectorAll('button')) el.disabled=true
   try {await fn()}
-  catch(error){message.textContent=error.message || 'Could not connect. Try again.'}
+  catch(error){(login.hidden?output:message).textContent=error.message || 'Could not connect. Try again.'}
   finally {
     busy=false
     for (const el of document.querySelectorAll('button')) el.disabled=false
@@ -55,7 +62,8 @@ function edit(entry) {
 }
 function discard() { return !dirty || confirm('Discard your unsaved changes?') }
 async function refresh() {
-  const {entries}=await send('library')
+  const {entries,setup}=await send('library')
+  if (!setupDirty) showSetup(setup)
   signedIn(true)
   library.hidden=!entries.length
   $('section#library div').replaceChildren(...entries.map(entry=>{
@@ -79,12 +87,29 @@ login.onsubmit=e=>{
   })
 }
 $('#logout').onclick=()=>perform(async()=>{
-  if (!discard()) return
+  if ((dirty || setupDirty) && !confirm('Discard your unsaved changes?')) return
   await send('logout')
+  setupDirty=false
+  setupForm.reset()
+  setupMessage.textContent=''
+  $('#setup').open=false
   edit()
   $('#library div').replaceChildren()
   signedIn(false)
 })
+setupForm.oninput=()=>{setupDirty=true;setupMessage.textContent=''}
+setupForm.onsubmit=e=>{
+  e.preventDefault()
+  perform(async()=>{
+    const {software,gear}=setupForm.elements
+    software.readOnly=gear.readOnly=true
+    try {
+      const {setup}=await send('save-setup',{software:software.value,gear:gear.value,updated:setupVersion})
+      showSetup(setup)
+      setupMessage.textContent='Saved.'
+    } finally { software.readOnly=gear.readOnly=false }
+  },setupMessage)
+}
 form.oninput=()=>{dirty=true;format()}
 title.onkeydown=e=>{if (e.key==='Enter') {e.preventDefault();body.focus()}}
 $('#new-entry').onclick=()=>{if(discard()){edit();message.textContent=''}}
@@ -114,11 +139,11 @@ $('#withdraw').onclick=()=>perform(async()=>{
   message.textContent='Unpublished.'
   await refresh()
 })
-window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true}})
+window.addEventListener('beforeunload',event=>{if(dirty || setupDirty){event.preventDefault();event.returnValue=true}})
 signedIn(false)
 format()
 perform(async()=>{
   try { await refresh() } catch(error) {
-    if (error.message!=='Sign in to continue.') throw error
+    if (![401,503].includes(error.status)) throw error
   }
 })

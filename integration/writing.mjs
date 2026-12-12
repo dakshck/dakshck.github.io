@@ -1,3 +1,5 @@
+import {getCache} from '@vercel/functions'
+import sanitizeHtml from 'sanitize-html'
 import MarkdownIt from 'markdown-it'
 import {compile} from 'html-to-text'
 import {XMLParser} from 'fast-xml-parser'
@@ -13,11 +15,36 @@ const text = compile({wordwrap:false, selectors:[
 export function digest(html) {
   const plain = text(html).replace(/\s+/g,' ').trim()
   const minutes = Math.max(1,Math.ceil(plain.split(' ').length / 220))
-  const excerpt = plain.length <= 155 ? plain : plain.slice(0,152).replace(/\s+\S*$/,'')+'…'
+  // Index previews use prose so a heading or a code sample can't swallow the row.
+  const lead=html.match(/<p>([\s\S]*?)<\/p>/i)?.[1]
+  const summary=lead?text(lead).replace(/\s+/g,' ').trim():plain
+  const excerpt=summary.length<=135?summary:summary.slice(0,132).replace(/\s+\S*$/,'')+'…'
   return {minutes,excerpt}
 }
 export function render(body) {
   return md.render(body).replace(/<(\/?)h1>/g,'<$1h2>')
+}
+
+// Keep the same semantic tags as the site's Markdown renderer. Medium sends HTML
+// and may include tracking pixels, embeds, and editor-specific attributes.
+function mediumBody(html) {
+  const clean=sanitizeHtml(html.replaceAll('\u200a—\u200a',' — '),{
+    allowedTags:['p','h2','h3','h4','h5','h6','strong','b','em','i','u','s','del','sup','sub',
+      'br','hr','a','code','pre','ul','ol','li','blockquote','figure','figcaption','img','table','thead','tbody','tr','td','th'],
+    allowedAttributes:{a:['href'],img:['src','alt','loading','referrerpolicy'],ol:['start']},
+    allowedSchemes:['https','http','mailto'],allowProtocolRelative:false,
+    allowedSchemesByTag:{img:['https']},
+    transformTags:{
+      h1:'h2', h3:'h2', h4:'h3',
+      img:(_tag,{src,alt})=>({
+        tagName:'img',attribs:{src:src||'',alt:alt||'',loading:'lazy',referrerpolicy:'no-referrer'}
+      })
+    },
+    exclusiveFilter:frame=>frame.tag==='img' &&
+      !/^https:\/\/(?:cdn-images-\d+\.medium\.com|miro\.medium\.com)\//i.test(frame.attribs.src||'')
+  })
+  // Medium uses breaks for newlines in code blocks.
+  return clean.replace(/<pre>([\s\S]*?)<\/pre>/g,(_,code)=>'<pre><code>'+code.replace(/<br\s*\/?>/g,'\n')+'</code></pre>')
 }
 
 export function parseMedium(xml) {
@@ -30,29 +57,61 @@ export function parseMedium(xml) {
       const url = new URL(entry.link)
       const published = Date.parse(entry.pubDate)
       if (url.protocol !== 'https:' || !Number.isFinite(published) || typeof entry.title !== 'string') return []
-      url.searchParams.delete('source')
-      const {minutes,excerpt} = digest(String(entry['content:encoded'] || entry.description || ''))
-      return [{title:text(entry.title), href:url.href, published, minutes, excerpt, medium:true}]
+      const id=url.pathname.match(/(?:-|\/)([0-9a-f]{12})\/?$/i)?.[1]
+      if (!id) return []
+      const title=text(entry.title).trim()
+      const prefix=title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,70).replace(/^-|-$/g,'')
+      const slug=(prefix || 'story')+'-'+id.toLowerCase()
+      const body=mediumBody(String(entry['content:encoded'] || entry.description || ''))
+      const {minutes,excerpt}=digest(body)
+      const updated=Date.parse(entry['atom:updated']) || published
+      return [{kind:'read',title,slug,href:pathFor({kind:'read',slug}),published,updated,minutes,excerpt,medium:true,body}]
     } catch { return [] }
   })
 }
+// Each visit checks the public feed. Reuse parsed posts when Medium confirms
+// its feed is unchanged. Keep a last successful copy for upstream outages.
+const feedCacheKey='dakshck-medium-rss-v1'
+const backup=process.env.VERCEL==='1'?getCache():null
 let cached, pending
-export async function medium() {
-  if (cached?.until>Date.now()) return cached.items
-  if (!pending) pending = (async()=>{
+async function fetchMedium() {
+  for (const url of ['https://dakshck.medium.com/feed','https://medium.com/feed/@dakshck']) {
     try {
-      const response = await fetch('https://medium.com/feed/@dakshck',{
-        signal:AbortSignal.timeout(4000), headers:{Accept:'application/rss+xml, application/xml'}
-      })
-      if (!response.ok) throw Error()
-      const xml = await response.text()
-      if (xml.length>4_000_000 || !xml.includes('<rss')) throw Error()
-      cached = {items:parseMedium(xml),until:Date.now()+300000}
-    } catch {
-      cached = {items:cached?.items || [],until:Date.now()+30000}
-    }
-    return cached.items
-  })().finally(()=>{pending=null})
+      const headers={Accept:'application/rss+xml, application/xml','Cache-Control':'no-cache'}
+      if (cached?.url===url) {
+        if (cached.etag) headers['If-None-Match']=cached.etag
+        if (cached.modified) headers['If-Modified-Since']=cached.modified
+      }
+      const response=await fetch(url,{headers,signal:AbortSignal.timeout(3800),cache:'no-store'})
+      if (response.status===304 && cached?.url===url) {
+        cached.checked=Date.now()
+        return cached.items
+      }
+      if (!response.ok) continue
+      const xml=await response.text()
+      if (xml.length>4_000_000 || !xml.includes('<rss') || !xml.includes('</channel>')) continue
+      const items=parseMedium(xml)
+      if (/<item(?:\s|>)/i.test(xml) && !items.length) continue
+      const modified=response.headers.get('last-modified')
+      const stamp=JSON.stringify(items.map(item=>[item.slug,item.updated,item.body]))
+      const saveCopy=backup && (stamp!==cached?.stamp || Date.now()-cached.saved>3600000)
+      cached={items,url,stamp,etag:response.headers.get('etag'),modified,checked:Date.now(),saved:cached?.saved||0}
+      if (saveCopy) {
+        try {
+          await backup.set(feedCacheKey,items,{ttl:86400})
+          cached.saved=Date.now()
+        } catch { /* A storage outage must not discard a successful feed response. */ }
+      }
+      return items
+    } catch { /* Try the other public profile feed. */ }
+  }
+  if (cached && Date.now()-cached.checked<86400000) return cached.items
+  const saved=await backup?.get(feedCacheKey).catch(()=>null)
+  if (Array.isArray(saved)) return saved
+  throw Error('Medium feed unavailable')
+}
+export function medium() {
+  pending ??= fetchMedium().finally(()=>{pending=null})
   return pending
 }
 
@@ -96,8 +155,8 @@ export async function page(entry) {
       <a class="back-index" href="${read?'/reads/':'/projects/'}">← ${read?'Reads':'Projects'}</a>
       <h1>${title}</h1>
       <div class="story-credit"><a href="/about/"><img src="/favicon.png" alt="" width="32" height="32">Daksh Chordiya</a>
-        <span>${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span></div>
-      <div class="story-text">${render(entry.body)}</div>
+        <span>${entry.medium?'Medium · ':''}${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span></div>
+      <div class="story-text">${entry.medium?entry.body:render(entry.body)}</div>
     </article></main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
     ${music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
 }

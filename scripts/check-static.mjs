@@ -7,9 +7,17 @@ const pages=new Map()
 for (const rel of files.filter(f=>f.endsWith('.html'))) {
  const route='/'+rel.replaceAll('\\','/').replace(/index\.html$/,'')
  const doc = new JSDOM(await readFile(path.join('dist',rel),'utf8')).window.document
- if(route==='/admin/') {
+ assert.notEqual(route,'/admin/')
+ assert.equal(doc.querySelector('body [title]'),null,'Native hover label in '+route)
+ assert.doesNotMatch(doc.body.textContent,/\bstudent\b/i)
+ if (route==='/') assert.ok(doc.getElementById('my-setup'))
+ if(route==='/write/') {
   assert.match(doc.querySelector('meta[name=robots]').content,/noindex/)
   assert.ok(doc.getElementById('sign-in'))
+  assert.ok(doc.getElementById('setup-form'))
+  assert.equal(doc.querySelector('.write-footer a').textContent,'© '+new Date().getUTCFullYear()+' dakshck')
+  assert.ok(doc.querySelector('footer').textContent.includes('Built in Rust'))
+  assert.ok(files.some(file=>file.replaceAll('\\','/')==='write/publish.js'))
   continue
  }
  pages.set(route,doc)
@@ -91,7 +99,10 @@ console.log(pages.size+' prerendered pages, '+checked+' internal references, cal
 
 assert.equal(home.querySelector('header .wordmark').textContent,'dakshck')
 assert.equal(home.querySelectorAll('.hero-links nav a').length,4)
-assert.equal(home.querySelectorAll('#hero-socials svg').length,0)
+assert.equal(home.querySelectorAll('#hero-socials svg,.local-links svg').length,0)
+assert.equal(home.querySelectorAll('.local-links a').length,2)
+assert.ok([...home.querySelectorAll('.desktop-nav a')].every(a=>a.textContent===a.textContent.toLowerCase()))
+assert.ok(home.querySelector('#snake-stage[hidden] .snake-credit a[href="https://xevrion.dev/"]'))
 for(const route of ['/', '/about/']) {
  const handle=pages.get(route).querySelector('.primary-contact a[href^="mailto:"] + .contact-discord')
  assert.equal(handle?.textContent,'dakshck')

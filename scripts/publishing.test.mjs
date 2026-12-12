@@ -24,7 +24,7 @@ function app(t) {
     assert.match(result.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/)
     cookie=result.headers.get('set-cookie').split(';')[0]
   }
-  const get=path=>handle(new Request(url+path),db,env)
+  const get=path=>handle(new Request(url+path),db,env,async()=>[])
   return {login,post,get,env}
 }
 
@@ -77,10 +77,87 @@ test('Medium parses RSS safely and estimates minutes from visible words',()=>{
   const rss=(link)=>'<rss><channel><item><title>Notes &amp; code</title><pubDate>11 Dec 2026 00:00:00 GMT</pubDate><link>'+link+'</link><content:encoded><![CDATA[<p>'+'test '.repeat(640)+'</p>]]></content:encoded></item></channel></rss>'
   assert.deepEqual(parseMedium('<rss><channel/></rss>'),[])
   assert.deepEqual(parseMedium(rss('javascript:alert(1)')),[])
-  const [s]=parseMedium(rss('https://medium.com/@dakshck/test?source=rss'))
+  const [s]=parseMedium(rss('https://medium.com/@dakshck/test-1234abcd5678?source=rss'))
   assert.equal(s.title,'Notes & code')
   assert.equal(s.minutes,3)
-  assert.equal(s.href,'https://medium.com/@dakshck/test')
+  assert.equal(s.href,'/reads/notes-code-1234abcd5678/')
   assert.equal(digest(render('word '.repeat(2600))).minutes,12)
   assert.doesNotMatch(render('[hello](javascript:alert(1))'),/href=/)
+})
+
+test('setup is public, editable only after login, versioned and clearable',async t=>{
+  const {login,post,get}=app(t)
+  const path='/api/content/?kind=setup'
+  const initial=await (await get(path)).json()
+  assert.deepEqual(initial,await (await handle(new Request(url+path),null,{})).json())
+  assert.match(initial.gear,/Pavilion/)
+  assert.match(initial.software,/Gyotaku/)
+  const update={software:'  Helium \n\n Brave ',gear:'',updated:initial.updated}
+  assert.equal((await post('save-setup',update)).status,401)
+  await login()
+  assert.equal((await post('save-setup',{...update,software:'x'.repeat(121)})).status,400)
+  const {setup}=await (await post('save-setup',update)).json()
+  assert.equal(setup.software,'Helium\nBrave')
+  assert.equal(setup.gear,'')
+  assert.deepEqual(await (await get(path)).json(),setup)
+  assert.deepEqual((await (await post('library')).json()).setup,setup)
+  assert.equal((await post('save-setup',update)).status,409)
+  assert.equal((await post('save-setup',{...setup,software:''})).status,200)
+  assert.equal((await (await get(path)).json()).software,'')
+})
+
+test('Medium articles open locally without a database and render only safe formatting',async()=>{
+  const posts=parseMedium(`<rss><channel><item><title><![CDATA[A small story]]></title>
+    <pubDate>11 Dec 2026 00:00:00 GMT</pubDate>
+    <link>https://dakshck.medium.com/test-acbc64381001?source=rss</link>
+    <content:encoded><![CDATA[<h3>Part one</h3><p>My <strong>first</strong> note.</p>
+    <pre>int a;<br>int b;</pre><script>bad()</script><a href="javascript:bad()">text</a>
+    <img src="https://medium.com/_/stat?event=trigger"/><figure><img src="https://miro.medium.com/test" onerror="bad()"/></figure>]]></content:encoded>
+    </item></channel></rss>`)
+  const get=path=>handle(new Request(url+path),null,{},async()=>posts)
+  const {items:[item]}=await (await get('/api/content/?kind=medium')).json()
+  assert.equal(item.body,undefined)
+  assert.equal(item.excerpt,'My first note.')
+  assert.equal(item.href,'/reads/a-small-story-acbc64381001/')
+  assert.ok((await (await get('/entries.xml')).text()).includes(item.href))
+  for (const path of [item.href,'/api/content/?kind=read&slug=a-small-story-acbc64381001']) {
+    const page=await get(path)
+    assert.equal(page.status,200)
+    const html=await page.text()
+    assert.ok(html.includes('<h2>Part one</h2>'))
+    assert.ok(html.includes('<strong>first</strong>'))
+    assert.ok(html.includes('<pre><code>int a;\nint b;</code></pre>'))
+    assert.match(html,/miro\.medium\.com\/test/)
+    assert.doesNotMatch(html,/bad\(\)|onerror|_\/stat|javascript:/)
+    assert.ok(html.includes(item.href))
+  }
+})
+
+test('Medium rechecks the feed, shares concurrent requests and retains posts during an outage',async t=>{
+  const {medium}=await import('../integration/writing.mjs?feed-test')
+  let requests=0, state='fresh'
+  let changed=false
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    requests++
+    assert.match(url,/medium\.com\/feed/)
+    if (state==='outage') throw Error('offline')
+    if (state==='same') {
+      assert.equal(options.headers['If-None-Match'],'"first"')
+      return new Response(null,{status:304})
+    }
+    return new Response('<rss><channel><item><title>'+(changed?'New title':'Original')+
+      '</title><pubDate>11 Dec 2026 00:00:00 GMT</pubDate><link>https://dakshck.medium.com/post-acbc64381001</link>'+
+      '<description>A paragraph</description></item></channel></rss>',{headers:{etag:'"first"'}})
+  })
+  const [a,b]=await Promise.all([medium(),medium()])
+  assert.equal(requests,1)
+  assert.equal(a,b)
+  state='same'
+  assert.equal((await medium())[0].title,'Original')
+  assert.equal(requests,2)
+  state='fresh'
+  changed=true
+  assert.equal((await medium())[0].title,'New title')
+  state='outage'
+  assert.equal((await medium())[0].title,'New title')
 })

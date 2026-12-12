@@ -1,33 +1,36 @@
-// Seven rows per glyph. Each bit lights one calendar square.
+// Five-row glyphs leave a full calendar pixel clear above and below the text.
 const letters = {
-  G:[15,16,16,23,17,17,15], A:[14,17,17,31,17,17,17],
-  M:[17,27,21,21,17,17,17], E:[31,16,16,30,16,16,31],
-  O:[14,17,17,17,17,17,14], V:[17,17,17,17,17,10,4],
-  R:[30,17,17,30,20,18,17], Y:[17,17,10,4,4,4,4],
-  U:[17,17,17,17,17,17,14], W:[17,17,17,21,21,27,17],
-  I:[31,4,4,4,4,4,31], N:[17,25,25,21,19,19,17]
+  G:[15,16,23,17,15], A:[14,17,31,17,17], M:[17,27,21,17,17],
+  E:[15,8,14,8,15], O:[14,17,17,17,14], V:[17,17,17,10,4],
+  R:[30,17,30,18,17], Y:[17,10,4,4,4], U:[17,17,17,17,14],
+  W:[17,17,21,27,17], I:[31,4,4,4,31], N:[17,25,21,19,17]
 }
 function finishBoard(board, won) {
   const words = won ? ['YOU','WIN'] : ['GAME','OVER']
   const stacked = board.clientWidth < 480
-  const width = stacked ? 23 : 49
-  const pixels = Array.from({length:width*(stacked?15:7)},()=>document.createElement('i'))
-  const wordWidth = words[0].length*6-1
+  const width = stacked ? 24 : 48
+  const height = stacked ? 13 : 7
+  const pixels = Array.from({length:width*height},()=>document.createElement('i'))
+  const wordWidth = won ? 17 : 22
+  const gap = 2
+  const margin = Math.floor((width-wordWidth*(stacked?1:2)-(stacked?0:gap))/2)
   words.forEach((word,line)=>{
-    const left = stacked ? Math.floor((width-wordWidth)/2) :
-      Math.floor((width-2*wordWidth-3)/2)+line*(wordWidth+3)
-    const top = stacked ? line*8 : 0
-    Array.from(word).forEach((glyph,i)=>{
+    let left = margin + (stacked ? 0 : line*(wordWidth+gap))
+    const top = 1 + (stacked ? line*6 : 0)
+    for (const glyph of word) {
+      const size = glyph==='E' ? 4 : 5
       letters[glyph].forEach((bits,row)=>{
-        for(let x=0;x<5;x++) if(bits & (16>>x)) {
-          pixels[(top+row)*width+left+i*6+x].className='letter'
+        for(let x=0;x<size;x++) if(bits & (1<<(size-x-1))) {
+          pixels[(top+row)*width+left+x].className='letter'
         }
       })
-    })
+      left += size+1
+    }
   })
   const message=document.createElement('div')
   message.className=stacked?'pixel-message stacked':'pixel-message'
   message.style.setProperty('--letters',width)
+  message.style.setProperty('--lines',height)
   message.append(...pixels)
   board.replaceChildren(message)
 }
@@ -38,6 +41,7 @@ export function setupSnake() {
   if (!toggle) return
   const calendar = document.querySelector('#calendar-app')
   const stage = document.querySelector('#snake-stage')
+  const credit = stage.querySelector('.snake-credit')
   const board = stage.querySelector('.snake-board')
   const keys = stage.querySelector('.snake-pad')
   const score = stage.querySelector('output')
@@ -53,30 +57,36 @@ export function setupSnake() {
     state = value
     clearTimeout(timer)
     action.textContent = {ready:'Start', playing:'Pause', paused:'Resume', lost:'Try again', won:'Play again'}[value]
-    const touchControls = getComputedStyle(keys).display!=='none'
+    const touchControls = matchMedia('(pointer:coarse),(max-width:600px)').matches
     hint.textContent = {
-      ready:touchControls?'Swipe · 1 XP per contribution':'Arrows or WASD · 1 XP per contribution',
-      playing:touchControls?'Swipe to steer':'Arrows or WASD · Space to pause',
+      ready:touchControls?'Swipe to steer':'Arrow keys or WASD to steer',
+      playing:touchControls?'':'1 contribution = 1 XP',
       paused:'Paused', lost:'Game over', won:'Board cleared'
     }[value]
     stage.dataset.phase = state
+    board.dataset.phase = state
+    updateScore()
     if (value === 'lost' || value === 'won') finishBoard(board,value==='won')
     if (value === 'playing') schedule()
   }
   function render() {
     const next = game.trail()
-    for (const i of trail) cells[i].className = ''
+    for (const i of trail) cells[i].className = cells[i].dataset.points ? 'collected' : ''
     trail = next
     for (const i of next) cells[i].className = 'segment'
+    cells[next[next.length-1]].classList.add('tail')
     const head = cells[next[0]]
     head.classList.add('snake-head')
     head.style.setProperty('--turn', game.direction() * 90 + 'deg')
+    updateScore()
+  }
+  function updateScore() {
     const total = game.points()
     if (total > best) {
       best = total
       try { localStorage.setItem('journal.snake.best', String(total)) } catch {}
     }
-    const text = 'XP ' + String(total).padStart(3,'0') + '  /  Best ' + String(best).padStart(3,'0')
+    const text = state==='ready' ? 'Ready' : total + ' XP  /  Best ' + best
     if (score.textContent !== text) score.textContent = text
   }
 
@@ -90,7 +100,10 @@ export function setupSnake() {
     const cell = parseFloat(style.gridAutoColumns)
     const inner = scroll.clientWidth - parseFloat(style.paddingRight) - parseFloat(style.paddingLeft)
     const columns = Math.floor((inner + gap) / (cell + gap))
-    grid.append(board)
+    if (board.parentElement!==grid) {
+      grid.append(board)
+      calendar.querySelector('.calendar-foot').prepend(credit)
+    }
     return columns
   }
   function reset() {
@@ -145,7 +158,7 @@ export function setupSnake() {
     game?.free()
     game = null
     stage.hidden = true
-    stage.append(board)
+    stage.append(board,credit)
     calendar.classList.remove('playing-snake')
     calendar.querySelector('.calendar-scroll').scrollLeft = 0
     toggle.setAttribute('aria-pressed','false')
@@ -166,7 +179,7 @@ export function setupSnake() {
     reset()
     board.focus({preventScroll:true})
   })
-  on(action,'click',playPause)
+  on(action,'click',()=>{ playPause();board.focus({preventScroll:true}) })
   on(keys,'click', e => {
     const button = e.target.closest('[data-dir]')
     if (button) steer(Number(button.dataset.dir))

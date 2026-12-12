@@ -19,7 +19,7 @@ function updateTime(host) {
   else if (minutes >= 60) label = Math.floor(minutes / 60) + 'h ago'
   else if (minutes) label = minutes + 'm ago'
   if (time.textContent !== label) {
-    time.title = dateFormat.format(date)
+    time.dataset.tip = dateFormat.format(date)
     time.textContent = label
   }
 }

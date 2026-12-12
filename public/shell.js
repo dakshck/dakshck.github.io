@@ -1,6 +1,5 @@
-import {setupSnake} from '/snake.js'
-import {observePresence} from '/presence.js'
-import {setupHero} from '/hero.js'
+import '/tips.js'
+import {createAmbientPlayer} from '/ambient.js'
 const $ = (selector, scope = document) => scope.querySelector(selector)
 const all = (selector, scope = document) => Array.from(scope.querySelectorAll(selector))
 const root = document.documentElement
@@ -9,7 +8,7 @@ const menu = $('.mobile-menu-trigger')
 const status = $('#announcement')
 nav.id = 'navigation'
 menu.setAttribute('aria-controls', nav.id)
-let stopSnake, stopPresence, stopHero, entrance, islands, bootObserver, boot, player, playing = false, navigation = 0
+let stopSnake, stopPresence, stopHero, entrance, islands, bootObserver, boot, navigation = 0
 
 function closeSocial(focus = false) {
   const disclosure = $('.hero-links[open]')
@@ -76,20 +75,22 @@ setInterval(refreshRepositories, 300000)
 document.addEventListener('visibilitychange', refreshRepositories)
 
 function currentPage(){
+  const main=$('#main')
   if ($('#reads-list,#project-results,#projects .project-list')) {
-    const main = $('#main')
     import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
   }
   stopPresence?.()
   stopHero?.()
   stopSnake?.()
-  stopSnake=setupSnake()
-  stopHero=setupHero()
+  stopSnake=stopHero=stopPresence=null
+  if ($('#calendar-app')) import('/snake.js').then(m=>{if (main.isConnected) stopSnake=m.setupSnake()})
+  if ($('.introduction')) import('/hero.js').then(m=>{if (main.isConnected) stopHero=m.setupHero()})
   const presence=$('#spotify-app')
-  stopPresence=presence ? observePresence(presence) : null
+  if (presence) import('/presence.js').then(m=>{if (main.isConnected) stopPresence=m.observePresence(presence)})
   showMenu(false); closeSocial()
   for (const link of all('a',nav)) {
-    const selected = link.pathname === location.pathname && link.hash === location.hash
+    const selected = link.hash ? link.pathname===location.pathname && link.hash===location.hash :
+      location.pathname.startsWith(link.pathname)
     if (selected) link.setAttribute('aria-current','page')
     else link.removeAttribute('aria-current')
   }
@@ -149,19 +150,69 @@ async function copyEmail(button) {
     setTimeout(()=>{button.innerHTML=original},1450)
   }
 }
-async function sound(button) {
-  button.disabled=true
-  try {
-    if (!player) {const {createAmbientPlayer}=await import('/ambient.js');player=createAmbientPlayer()}
-    if (playing) await player.pause(); else await player.play()
-    playing=!playing
+function setupSound(button) {
+  if (!button) return
+  let player, playing=false, enabled=true, attempt=0
+  try { enabled=localStorage.getItem('dakshck-music')!=='off' } catch {}
+  const gestures=new AbortController()
+  const bars=all('.music-wave i',button)
+  let meter
+  function animate() {
+    clearInterval(meter)
+    if (playing && !document.hidden && root.dataset.motion!=='reduced') {
+      meter=setInterval(()=>player.draw(bars),60)
+    } else {
+      for (const bar of bars) bar.style.removeProperty('height')
+    }
+  }
+  document.addEventListener('preferences-change',animate)
+  document.addEventListener('visibilitychange',animate)
+  function display() {
+    animate()
     button.classList.toggle('is-playing',playing)
     button.setAttribute('aria-pressed',String(playing))
     button.setAttribute('aria-label',playing?'Pause ambient music':'Play ambient music')
-    $('span',button).textContent=playing?'Sound on':'Sound off'
-  } catch {status.textContent='Ambient audio is unavailable in this browser.'}
-  finally{button.disabled=false}
+    button.dataset.tip=playing?'Pause After Rain':'Play After Rain'
+  }
+  async function start() {
+    const id=++attempt
+    try {
+      player ??= createAmbientPlayer()
+      await player.play()
+      if (id!==attempt) return
+      playing=true
+      gestures.abort()
+      display()
+    } catch {
+      if (id===attempt) status.textContent='Ambient audio is unavailable in this browser.'
+    }
+  }
+  button.onclick=async()=>{
+    gestures.abort()
+    enabled=!playing
+    try {localStorage.setItem('dakshck-music',enabled?'on':'off')} catch {}
+    button.disabled=true
+    try {
+      if (enabled) await start()
+      else {
+        ++attempt
+        playing=false
+        display()
+        await player.pause()
+      }
+    } finally {button.disabled=false}
+  }
+  if (!enabled) return
+  // Browsers may leave resume() pending until the first user activation.
+  function activate(event) {
+    if (event.target.closest('.music-button') || event.repeat || event.key==='Escape') return
+    gestures.abort()
+    void start()
+  }
+  for (const type of ['click','keydown']) document.addEventListener(type,activate,{capture:true,signal:gestures.signal})
+  void start()
 }
+setupSound($('.music-button'))
 const dialog = document.createElement('dialog')
 dialog.className = 'command-dialog'
 dialog.setAttribute('aria-label','Search the portfolio')
@@ -265,36 +316,55 @@ field.addEventListener('keydown',e=>{
   }
 })
 const dayFormat=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
-let tooltipTimer
+let tooltipTimer, detailTimer
 function hideDay() {
   clearTimeout(tooltipTimer)
+  clearTimeout(detailTimer)
   const tip=$('.calendar-tooltip')
   if(tip) tip.hidden=true
 }
-function selectDay(el) {
+function selectDay(el, hover=false) {
   const board=el.closest('#calendar-app')
-  const old=$('.heat-cell[tabindex="0"]',board)
-  if(old) old.tabIndex=-1
-  el.tabIndex=0;$('.calendar-hint',board).textContent=el.getAttribute('aria-label')
+  if(!board || board.classList.contains('playing-snake')) return
   clearTimeout(tooltipTimer)
+  clearTimeout(detailTimer)
   const tip=$('.calendar-tooltip',board)
-  const time=$('time',tip)
-  time.dateTime=el.dataset.date
-  time.textContent=dayFormat.format(new Date(el.dataset.date+'T00:00:00Z'))
-  const count=Number(el.dataset.count)
-  $('strong',tip).textContent=count===1?'1 contribution':count+' contributions'
-  tip.hidden=false
-  const cell=el.getBoundingClientRect(), bounds=board.getBoundingClientRect()
-  const center=cell.left+cell.width/2-bounds.left
-  const left=Math.max(0,Math.min(center-tip.offsetWidth/2,bounds.width-tip.offsetWidth))
-  const above=cell.top>=tip.offsetHeight+10
-  tip.style.left=left+'px'
-  tip.style.top=(above ? cell.top-bounds.top-tip.offsetHeight-7 : cell.bottom-bounds.top+7)+'px'
-  tip.style.setProperty('--tip-anchor',(center-left)+'px')
-  tip.dataset.side=above?'above':'below'
+  const smooth=hover && root.dataset.motion==='full'
+  const position=()=>{
+    const cell=el.getBoundingClientRect(), bounds=board.getBoundingClientRect()
+    const center=cell.left+cell.width/2-bounds.left
+    const left=Math.max(0,Math.min(center-tip.offsetWidth/2,bounds.width-tip.offsetWidth))
+    const above=cell.top>=tip.offsetHeight+10
+    const top=above ? cell.top-bounds.top-tip.offsetHeight-7 : cell.bottom-bounds.top+7
+    tip.style.transform='translate3d('+left+'px,'+top+'px,0)'
+    tip.style.setProperty('--tip-anchor',(center-left)+'px')
+    tip.dataset.side=above?'above':'below'
+  }
+  const describe=()=>{
+    if(!el.isConnected || board.classList.contains('playing-snake')) return
+    const old=$('.heat-cell[tabindex="0"]',board)
+    if(old) old.tabIndex=-1
+    el.tabIndex=0
+    $('.calendar-hint',board).textContent=el.getAttribute('aria-label')
+    const time=$('time',tip)
+    time.dateTime=el.dataset.date
+    time.textContent=dayFormat.format(new Date(el.dataset.date+'T00:00:00Z'))
+    const count=Number(el.dataset.count)
+    $('strong',tip).textContent=count===1?'1 contribution':count+' contributions'
+    tip.hidden=false
+    position()
+  }
+  // Follow the pointer immediately. Skip text swaps for days crossed in passing.
+  tip.classList.toggle('gliding',smooth && !tip.hidden)
+  if (smooth && !tip.hidden) {
+    position()
+    detailTimer=setTimeout(describe,65)
+  } else describe()
 }
+document.addEventListener('preferences-change',hideDay)
+document.addEventListener('portfolio-leave',hideDay)
 for(const type of ['pointerover','focusin']) document.addEventListener(type,e=>{
-  if(e.target.matches?.('.heat-cell')) selectDay(e.target)
+  if(e.target.matches?.('.heat-cell')) selectDay(e.target,type==='pointerover'&&e.pointerType==='mouse')
   else if(e.target.closest?.('.calendar-tooltip')) clearTimeout(tooltipTimer)
 })
 document.addEventListener('pointerout',e=>{
@@ -333,7 +403,6 @@ document.addEventListener('click',e=>{
  if(!el.closest('.desktop-nav')) showMenu(false)
  if(el.closest('.theme-button'))return window.portfolioPreference('theme',root.dataset.theme==='dark'?'light':'dark')
  const copy=el.closest('[aria-label="Copy email address"]');if(copy)return copyEmail(copy)
- const audio=el.closest('.music-button');if(audio)return sound(audio)
  const day=el.closest('.heat-cell');if(day)return selectDay(day)
  const a=el.closest('a[href]');if(!a||a.target||a.hasAttribute('download')||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  const url=new URL(a.href);if(url.origin!==location.origin||!url.pathname.endsWith('/')||url.search)return

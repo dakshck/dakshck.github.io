@@ -3,7 +3,7 @@
     "route": "/",
     "slug": "home",
     "title": "Daksh Chordiya (dakshck) — C, Linux & Projects",
-    "description": "Explore Daksh Chordiya’s projects and engineering journal. I’m a student in Pune, India, learning C and Linux by building tools like Taskman and Filepeek."
+    "description": "Explore Daksh Chordiya’s projects and engineering journal. I build tools like Taskman and Filepeek while learning C and Linux in Pune, India."
   },
   {
     "route": "/projects/",
@@ -33,7 +33,7 @@
     "route": "/about/",
     "slug": "about",
     "title": "About Daksh Chordiya — dakshck",
-    "description": "Meet Daksh Chordiya, also known as dakshck. I’m a student in Pune, India, exploring how software works through C, Linux and small programming projects."
+    "description": "Meet Daksh Chordiya, also known as dakshck. I’m based in Pune, India, and explore how software works through C, Linux and small programming projects."
   },
   {
     "route": "/projects/taskman/",

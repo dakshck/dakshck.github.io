@@ -10,7 +10,7 @@
 }
 .snake-toggle, .snake-action { padding: 5px 8px; border-radius:0; }
 .snake-toggle { margin: -3px -5px -3px 0; gap: 6px; }
-.snake-action { min-width: 66px; color:var(--foreground); }
+.snake-action { color:var(--foreground); padding-right:0; }
 .snake-toggle, .snake-toggle:hover, .snake-action, .snake-action:hover { background:transparent; border:0; }
 .snake-toggle:hover, .snake-action:hover { color:var(--foreground); text-decoration:underline; text-underline-offset:4px; }
 .snake-pad button:active { background:var(--subtle); }
@@ -34,23 +34,33 @@
   border-radius:0;
 }
 .snake-board i { position:relative; }
-.snake-board .segment { background:var(--foreground); border-radius:0; }
+.snake-board .segment { background:var(--personal); }
+.snake-board .tail { background:color-mix(in srgb,var(--personal) 66%,var(--background)); }
 .snake-board .snake-head { transform:rotate(var(--turn)); background:var(--foreground); border-radius:0; }
-.snake-head::after { content:""; position:absolute; inset:23% 17% 23% auto; width:19%; background:var(--background); }
+.snake-head::after {
+  content:""; position:absolute; inset:19% 20% 19% 35%; background:var(--background);
+  clip-path:polygon(0 0,40% 0,100% 50%,40% 100%,0 100%,60% 50%);
+}
+html[data-motion=full] .snake-board[data-phase=ready] .snake-head {
+  animation:snake-ready 1.4s ease-in-out infinite;
+}
+@keyframes snake-ready { 50% { scale:1.21; box-shadow:0 0 10px color-mix(in srgb,var(--personal) 54%,transparent); } }
+/* Cover collected numbers only while the game layer is mounted. */
+.snake-board .collected { background:var(--heat-0); border-radius:2px; }
 .snake-board .fruit.fallback { background:var(--personal); }
 .snake-controls { margin-top:4px; }
 .snake-hint { flex:1; text-align:center; }
 .snake-pad { display:none; }
 @media(pointer:coarse),(max-width:600px) {
   .snake-pad { display:flex; gap:3px; }
-  .snake-pad button { width:38px; height:40px; border-radius:0; border:1px solid var(--border); font-size:1.1rem; color:var(--foreground); }
-  .snake-controls { display:grid; grid-template-columns:auto 1fr; justify-content:stretch; }
+  .snake-pad button { width:40px; height:40px; font-size:1.1rem; color:var(--foreground); }
+  .snake-controls { display:flex; flex-wrap:wrap; }
   .snake-controls output { margin-right:auto; }
-  .snake-hint { font-size:.65rem; text-align:right; }
-  .snake-action { justify-self:end; }
-  .snake-pad { margin-right:auto; }
+  .snake-hint { font-size:.65rem; }
+  .snake-action { text-align:right; }
+  .snake-pad { width:100%; order:1; justify-content:center; gap:12px; }
   .snake-action { min-height:40px; }
-  .snake-pad { grid-column:1; }
+  #snake-stage:not([data-phase=playing]) .snake-pad { display:none; }
 }
 
 .snake-controls output, .snake-toggle, .snake-action { text-transform:uppercase; letter-spacing:.045em; }
@@ -58,15 +68,25 @@
 #snake-stage:is([data-phase=lost],[data-phase=won]) .snake-hint { clip-path:inset(50%); position:absolute; width:1px; height:1px; overflow:hidden; }
 @media(max-width:360px){.snake-controls .snake-hint{font-size:.58rem;}}
 
-@media (max-width: 600px) {
-  body:has(#snake-stage:not([hidden])) .music-control { bottom:auto; top:70px; }
-}
+
 
 .snake-board .letter { background:var(--foreground); }
 .pixel-message {
   position:absolute; inset:0; padding:1px; box-sizing:border-box;
   display:grid; grid-template-columns:repeat(var(--letters),minmax(0,1fr));
+  grid-template-rows:repeat(var(--lines),minmax(0,1fr));
   gap:var(--gap); background:color-mix(in srgb,var(--background) 60%,transparent);
 }
 @media(max-width:760px) { .pixel-message { gap:2px; } }
 .pixel-message.stacked { width:min(100%,171px); margin-inline:auto; gap:1px; }
+
+.playing-snake .calendar-hint { display:none; }
+.snake-credit { font-size:.6rem; color:var(--muted-foreground); }
+.snake-credit a { color:var(--primary); }
+.snake-credit a:hover { color:var(--foreground); text-decoration:underline; text-underline-offset:3px; }
+
+.snake-action::before { content:''; display:inline-block; width:7px; height:8px; margin-right:7px; background:currentColor; clip-path:polygon(0 0,100% 50%,0 100%); }
+[data-phase=playing] .snake-action::before { clip-path:polygon(0 0,33% 0,33% 100%,67% 100%,67% 0,100% 0,100% 100%,0 100%); }
+.snake-board[data-phase=ready] .snake-head { z-index:1; }
+#snake-stage[data-phase=ready] output { color:var(--personal); }
+@media(max-width:400px){.snake-credit {font-size:.58rem;}}

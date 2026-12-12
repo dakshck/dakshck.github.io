@@ -21,6 +21,7 @@ async fn get(client: &Client, username: &str, endpoint: &str) -> Result<Value, F
 
     let response = client
         .get(url)
+        .timeout(std::time::Duration::from_secs(12))
         .header("Accept", "application/json")
         .header("User-Agent", "dakshck-portfolio/2.0")
         .send()
@@ -179,9 +180,16 @@ async fn load() -> Result<Value, Failure> {
 
     let client = service::client()?;
 
-    // An empty listens array means idle, even when playing_now is true.
-    // A failed presence lookup can still fall back to the listening history.
-    match get(&client, &username, "playing-now").await {
+    // Fetch history alongside presence so a slow response doesn't double the wait.
+    // Return a live song immediately and cancel the pending history request.
+    let now = get(&client, &username, "playing-now");
+    let history = get(&client, &username, "listens?count=1");
+    tokio::pin!(now, history);
+    let (presence, completed) = tokio::select! {
+        presence = &mut now => (presence, None),
+        latest = &mut history => (now.await, Some(latest)),
+    };
+    match presence {
         Ok(now) => {
             if let Some(song) = playing_track(&now) {
                 return Ok(song);
@@ -190,10 +198,10 @@ async fn load() -> Result<Value, Failure> {
         Err(Failure::RateLimit(seconds)) => return Err(Failure::RateLimit(seconds)),
         Err(Failure::Unavailable) => {}
     }
-
-    // Otherwise, return the latest completed listen.
-    let history = get(&client, &username, "listens?count=1").await?;
-
+    let history = match completed {
+        Some(result) => result?,
+        None => history.await?,
+    };
     Ok(history
         .pointer("/payload/listens/0")
         .and_then(|row| track(row, "recent"))

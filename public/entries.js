@@ -9,12 +9,14 @@ function node(tag,style,text) {
 function reading(item) {
   const row=node('a','read-row')
   row.href=item.href
-  const caption=node('div','read-meta')
-  const time=node('time','',date.format(item.published))
+  const time=node('time','read-date',date.format(item.published))
   time.dateTime=new Date(item.published).toISOString()
-  caption.append(time,node('span','',item.minutes+' min read'))
-  if (item.medium) caption.append(node('span','','Medium ↗'))
-  row.append(caption,node('h2','',item.title),node('p','',item.excerpt))
+  const copy=node('div','read-copy')
+  copy.append(node('h2','',item.title))
+  if (item.excerpt) copy.append(node('p','',item.excerpt))
+  const arrow=node('span','read-arrow','→')
+  arrow.setAttribute('aria-hidden','true')
+  row.append(time,copy,node('span','read-length',item.minutes+' min read'),arrow)
   return row
 }
 
@@ -36,25 +38,79 @@ async function fetchItems(kind) {
   return (await response.json()).items
 }
 
-export async function loadEntries(main) {
-  const reads=main.querySelector('#reads-list')
-  if (reads) {
-    const entries=[]
-    let failed=false
-    const load=async kind=>{
-      try {
-        entries.push(...await fetchItems(kind))
-        if (!main.isConnected || !entries.length) return
-        const sorted=entries.sort((a,b)=>b.published-a.published)
-        reads.replaceChildren(...sorted.map(reading))
-      } catch { failed=true }
-    }
-    reads.setAttribute('aria-busy','true')
-    await Promise.all([load('read'),load('medium')])
-    reads.removeAttribute('aria-busy')
-    if (failed && !entries.length) reads.textContent='Couldn’t load articles. Please try again later.'
-    return
+async function loadSetup(container) {
+  const response=await fetch('/api/content/?kind=setup',{signal:AbortSignal.timeout(9000)})
+  if (!response.ok || !container.isConnected) return
+  const data=await response.json()
+  const groups=[]
+  for (const key of ['software','gear']) {
+    if (!data[key]) continue
+    const group=node('div','setup-'+key)
+    const list=node('ul')
+    for (const item of data[key].split('\n')) list.append(node('li','',item))
+    const details=node('dd')
+    details.append(list)
+    group.append(node('dt','',key),details)
+    groups.push(group)
   }
+  container.replaceChildren(...groups)
+  container.hidden=!groups.length
+}
+
+function watchReads(reads) {
+  const sources={read:[],medium:[]}
+  // Only public Medium summaries are stored in this browser tab.
+  const cacheKey='dakshck:reads:medium:v1'
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(cacheKey))
+    if (Array.isArray(saved?.items) && Date.now()-saved.at<86400000) {
+      sources.medium=saved.items.filter(item=>typeof item.title==='string' &&
+        /^\/reads\/[a-z0-9-]+\/$/.test(item.href) && Number.isFinite(item.published))
+      if (sources.medium.length) reads.replaceChildren(...sources.medium.map(reading))
+    }
+  } catch { /* Storage may be disabled. */ }
+  let busy=false, previous, last=0
+  async function refresh() {
+    if (busy || document.hidden || Date.now()-last<10000 || !reads.isConnected) return
+    busy=true
+    last=Date.now()
+    const result=await Promise.allSettled(Object.keys(sources).map(async key=>{
+      sources[key]=await fetchItems(key)
+      if (key==='medium') {
+        try {sessionStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),items:sources.medium}))} catch {}
+      }
+    }))
+    busy=false
+    if (!reads.isConnected) return
+    const sorted=[...sources.read,...sources.medium].sort((a,b)=>b.published-a.published)
+    const failed=result.some(r=>r.status==='rejected')
+    const key=JSON.stringify(sorted.length?sorted:failed)
+    if (key!==previous) {
+      previous=key
+      if (sorted.length) reads.replaceChildren(...sorted.map(reading))
+      else {
+        const note=node('p','shelf-note',failed?'Couldn’t load posts. Trying again shortly.':'No posts here yet.')
+        reads.replaceChildren(note)
+      }
+    }
+    reads.removeAttribute('aria-busy')
+  }
+  reads.setAttribute('aria-busy','true')
+  const timer=setInterval(refresh,30000)
+  document.addEventListener('visibilitychange',refresh)
+  document.addEventListener('portfolio-leave',()=>{
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange',refresh)
+  },{once:true})
+  void refresh()
+}
+
+export async function loadEntries(main) {
+  if (!main.isConnected) return
+  const setup=main.querySelector('#my-setup')
+  if (setup) loadSetup(setup).catch(()=>{})
+  const reads=main.querySelector('#reads-list')
+  if (reads) return watchReads(reads)
   const list=main.querySelector('#project-results,#projects .project-list')
   if (!list) return
   const rows=await fetchItems('project')

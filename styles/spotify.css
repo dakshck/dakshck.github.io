@@ -1,12 +1,12 @@
 .listening-card {
   display: block;
   padding: 0;
-  margin-top: 16px;
+  margin-top: 0;
   border: 0;
 }
 .song-layout {
-  --cover-size: 82px;
-  --record-edge: 19px;
+  --cover-size: 68px;
+  --record-edge: 15px;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -15,8 +15,8 @@
   min-height: calc(var(--cover-size) + 34px);
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 9px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--personal) 6%, transparent), transparent 56%), var(--background);
+  border-radius: 8px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--personal) 6%, transparent), transparent 56%), var(--surface);
 }
 .presence-track:has(.presence-open:hover, .presence-open:focus-visible) {
   border-color: var(--personal-line);
@@ -95,6 +95,7 @@ html[data-motion=full] [data-state=playing] .presence-disc { animation: record-s
 .presence-meter i:nth-child(4) { height: 10px; --period: .63s; --phase: -.58s; }
 .presence-meter i:nth-child(5) { height: 13px; --period: .78s; --phase: -.24s; }
 .presence-meter i:last-child { height: 6px; --period: .65s; --phase: -.26s; }
+@keyframes sound-wave { from { transform:scaleY(.35); } to { transform:scaleY(1); } }
 html[data-motion=full] .presence-meter i {
   animation: sound-wave var(--period, 1s) ease-in-out var(--phase, 0s) infinite alternate;
 }
@@ -158,3 +159,7 @@ html[data-motion=full] .presence-open:hover .open-arrow { transform: translate(2
   .presence-heading { flex-wrap: wrap; gap: 2px 5px; }
   .presence-state { letter-spacing: .025em; }
 }
+
+.listening-card:has(.presence-message) .song-layout { min-height:0; background:none; border:0; padding:0; }
+.listening-card:has(.presence-message) .presence-disc { display:none; }
+.listening-card:has(.presence-message) .presence-message { font-size:.8rem; margin:0; color:var(--muted-foreground); }

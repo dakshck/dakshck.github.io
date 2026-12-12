@@ -8,6 +8,21 @@ const lifetime = 8 * 3600
 const sessionName = '__Host-dakshck'
 const cookie = token => sessionName+'='+token+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(token?lifetime:0)
 const metadata = 'slug,kind,title,excerpt,minutes,category,published,updated'
+export const defaultSetup = {
+  software:'Helium\nBrave\nGyotaku\nHandy\nWSL\nVS Code',
+  gear:'HP Pavilion Gaming 15\nIntel Core i5-9300H · GTX 1050 · 8 GB RAM',
+  updated:0
+}
+
+function lines(text) {
+  if (typeof text!=='string' || text.length>3000) throw new Problem(400,'Keep each list under 3,000 characters.')
+  const items=text.split('\n').map(line=>line.trim()).filter(Boolean)
+  if (items.length>24 || items.some(line=>line.length>120)) {
+    throw new Problem(400,'Use up to 24 lines per list and 120 characters per line.')
+  }
+  return items.join('\n')
+}
+
 export class Problem extends Error {
   constructor(code,message) { super(message); this.code=code }
 }
@@ -22,10 +37,16 @@ export function storage(db) {
         slug TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
         excerpt TEXT NOT NULL, minutes INTEGER NOT NULL, category TEXT NOT NULL,
         published INTEGER, updated INTEGER NOT NULL)`,
+      'CREATE TABLE IF NOT EXISTS portfolio_setup (id INTEGER PRIMARY KEY CHECK(id=1), software TEXT NOT NULL, gear TEXT NOT NULL, updated INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS portfolio_sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS portfolio_limit (id TEXT PRIMARY KEY, expires INTEGER NOT NULL, attempts INTEGER NOT NULL)'
     ],'write').catch(error=>{initialization=null; throw error})
     await initialization
+  }
+
+  async function setup() {
+    await init()
+    return await first('SELECT software,gear,updated FROM portfolio_setup WHERE id=1') ?? defaultSetup
   }
 
   async function list(kind) {
@@ -78,8 +99,17 @@ export function storage(db) {
     if (!await first('SELECT 1 FROM portfolio_sessions WHERE id=? AND expires>?',id,now)) {
       throw new Problem(401,'Your session expired. Please sign in again.')
     }
+    if (action==='save-setup') {
+      const software=lines(input.software), gear=lines(input.gear)
+      if (!Number.isSafeInteger(input.updated)) throw new Problem(400,'Missing version.')
+      const result=await run(`INSERT INTO portfolio_setup VALUES(1,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET software=excluded.software,gear=excluded.gear,updated=excluded.updated
+        WHERE portfolio_setup.updated=?`,software,gear,now,input.updated)
+      if (!result.rowsAffected) throw new Problem(409,'Your setup changed in another tab. Reload before saving.')
+      return {setup:{software,gear,updated:now}}
+    }
     if (action==='library') {
-      return {entries:(await run(`SELECT ${metadata} FROM portfolio_entries ORDER BY updated DESC`)).rows}
+      return {setup:await setup(),entries:(await run(`SELECT ${metadata} FROM portfolio_entries ORDER BY updated DESC`)).rows}
     }
     if (action==='get') {
       const row = await first('SELECT * FROM portfolio_entries WHERE slug=?',input.slug)
@@ -117,5 +147,5 @@ export function storage(db) {
     }
     return {slug:key,href:pathFor({slug:key,kind}),updated:now}
   }
-  return {list,entry,admin}
+  return {list,entry,admin,setup}
 }
