@@ -1,6 +1,6 @@
 # dakshck
 
-A personal engineering journal. Rust generates complete HTML for every page. Small Leptos components run in WebAssembly for the byte simulator, project filters and listening card. The calendar uses the same Rust renderer on the server and in the browser.
+A personal engineering journal. Rust generates the static pages. A small server function renders published articles and project notes on request. Small Leptos components run in WebAssembly for the byte simulator, project filters and listening card. The calendar uses the same Rust renderer on the server and in the browser.
 
 ## Run locally
 
@@ -9,7 +9,7 @@ Install Node 24, Rustup and Trunk 0.22.2. Run these commands from the project di
 ```sh
 npm ci
 cargo install --locked trunk --version 0.22.2
-cargo build --locked --bin spotify --bin contributions
+cargo build --locked --bin spotify --bin contributions --bin repositories
 npm run build
 npm run preview
 ```
@@ -28,6 +28,22 @@ Open your project’s Environment Variables and add these values for Production.
 | `SCROBBLER_WEBHOOK_SECRET` | Optional 64-character random hex string | Enables direct playback events for faster pauses and resumes. |
 | `GITHUB_TOKEN` | Optional fine-grained GitHub token | Live contribution calendar. Store as a secret. |
 | `SITE_URL` | `https://dakshck.vercel.app` | Stable production origin for canonical URLs and the sitemap. |
+
+### Publishing with Turso
+
+1. In the [Vercel project](https://vercel.com/daksh9/dakshck), open **Storage** and choose [Turso Cloud](https://vercel.com/marketplace/tursocloud). Create or connect a database on the free plan. Choose the **dakshck** project and Production. Leave the variable prefix blank.
+2. In **Settings → Environment Variables**, check that the integration supplied `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. For an existing database outside Marketplace, use its libsql URL and a database-scoped read/write token. The first request creates the tables.
+3. Add **ADMIN_USERNAME** (for example, `dakshck`) and **ADMIN_PASSWORD** (a long, unique password from a password manager) to Production only. Keep the password and token in Vercel. No values go in the repository or browser bundle.
+4. Deploy once after connecting the database and setting these values. Go to [Write](https://dakshck.vercel.app/admin/), sign in, choose **Article** or **Project**, enter a title and text, and publish. The session lasts eight hours. Signing out invalidates it.
+5. Choose an entry under **Your writing** to update it or take it offline. Unpublished entries stay in the private library. Publishing leaves the Rust build untouched. New entries appear on the next page load, with their own URLs and a second sitemap at [entries.xml](https://dakshck.vercel.app/entries.xml).
+
+The form accepts plain text. Optional headings, lists, quotes, links and fenced code are formatted on the public page, with raw HTML disabled. Projects can be text only. The three newest published projects take priority on the homepage. All published and built-in projects remain in the archive. The panel only edits database entries.
+
+[Reads](https://dakshck.vercel.app/reads/) combines site articles with the latest stories from [@dakshck’s public Medium RSS feed](https://medium.com/feed/@dakshck). It links back to Medium and checks the feed on visits, with a five-minute cache. Reading time is estimated at 220 words per minute, rounded up. A restricted Medium story may only share an excerpt. Publishing on this site does not post to Medium.
+
+To test locally, set `LOCAL_WRITING=1`, `ADMIN_USERNAME` and `ADMIN_PASSWORD` in your shell before starting `npm run preview`. This uses an in-memory database, discarded on restart. Run `npm run test:publishing` for isolated publishing tests. The preview never writes to Turso.
+
+Code changes still require a deployment. The Vercel build checks a pinned Trunk release against its SHA-256 checksum and uses that binary to skip compiling Trunk from source.
 
 ### Connect ListenBrainz and Web Scrobbler
 
@@ -66,6 +82,10 @@ In GitHub, open Settings → Developer settings → Personal access tokens → F
 
 After deployment, `/api/contributions` returns `source: GitHub` for live data or `source: Snapshot` for the saved calendar. Responses are cached for 30 minutes.
 
+### Public repositories
+
+The homepage shows the first three entries from [the repository archive](https://dakshck.vercel.app/projects/repos/). The Rust function at `/api/repositories/` orders public repositories by the last commit on each default branch. The list refreshes every five minutes while visible. On failure, the page keeps its last working list or the dated snapshot in `content/repositories.json`. The same optional GitHub token increases the available API quota.
+
 ## Search engine setup
 
 1. Set `SITE_URL=https://dakshck.vercel.app` in Vercel Production and deploy.
@@ -80,6 +100,8 @@ The generated pages include full-name titles, canonical links, profile and websi
 ## Content and checks
 
 - Edit page content in `content/pages/`, metadata in `content/routes.json`, and shared navigation and footer in `content/`. The Markdown frontmatter format is in `content/notes/README.md`.
-- Theme, reduced-motion preferences and the original electric piano loop **After Rain** use browser APIs. Audio starts on request and continues across internal route changes. Listening activity updates independently.
+- Theme, reduced-motion preferences and the original fingerpicked guitar loop **After Rain** use browser APIs. Audio starts on request and continues across internal route changes. Listening activity updates independently.
 - Run `cargo fmt --check`, `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings`, `cargo clippy --target wasm32-unknown-unknown --bin journal -- -D warnings`, `cargo test --all-targets`, `node scripts/check-playback.mjs` and `npm run build`.
 - Static checks verify internal links and assets, prerendered content, the simulator default, contribution placement and public bundles.
+
+The original guitar arrangement uses fingerstyle notes from [Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681/systems/instruments/meta-nylon-guitar) (CC0). It loads only when a visitor turns sound on.

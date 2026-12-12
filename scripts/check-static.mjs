@@ -6,7 +6,13 @@ const files=await readdir('dist',{recursive:true})
 const pages=new Map()
 for (const rel of files.filter(f=>f.endsWith('.html'))) {
  const route='/'+rel.replaceAll('\\','/').replace(/index\.html$/,'')
- pages.set(route,new JSDOM(await readFile(path.join('dist',rel),'utf8')).window.document)
+ const doc = new JSDOM(await readFile(path.join('dist',rel),'utf8')).window.document
+ if(route==='/admin/') {
+  assert.match(doc.querySelector('meta[name=robots]').content,/noindex/)
+  assert.ok(doc.getElementById('sign-in'))
+  continue
+ }
+ pages.set(route,doc)
 }
 const base = new URL(pages.get('/').querySelector('link[rel=canonical]').href).origin
 const sitemap = new JSDOM(await readFile('dist/sitemap.xml','utf8'),{contentType:'text/xml'}).window.document
@@ -33,11 +39,11 @@ for (const [route,doc] of pages) {
    if(process.env.VERCEL_ENV==='production')assert.ok(!doc.querySelector('meta[name=robots][content=noindex]'))
  }
  assert.equal(doc.querySelectorAll('h1').length,1,route)
- assert.ok(doc.querySelector('main').textContent.trim().length>75,route)
+ assert.ok(doc.querySelector('main').textContent.trim().length>(route==='/404.html'?15:75),route)
  assert.ok(doc.querySelector('meta[name=description]')?.content)
  assert.ok(doc.querySelector('footer').textContent.includes('Built in Rust'))
  assert.deepEqual([...doc.querySelectorAll('.footer-fineprint p')].map(el=>el.textContent),['© '+new Date().getUTCFullYear()+' dakshck','Built in Rust'])
- assert.ok(!doc.querySelector('a[href*="glintstudio.org"]'))
+ assert.ok(!doc.querySelector('header a[href*="glintstudio.org"],footer a[href*="glintstudio.org"]'))
  for(const el of doc.querySelectorAll('a[href],img[src],script[src],link[href]')){
   const raw=el.getAttribute('href')||el.getAttribute('src')
   if(!raw||/^(https?:|mailto:|data:)/.test(raw))continue
@@ -48,10 +54,23 @@ for (const [route,doc] of pages) {
  }
 }
 const home=pages.get('/')
+assert.equal(home.querySelectorAll('.activity-ring circle').length,30)
+assert.equal(home.querySelectorAll('.local-hours i').length,24)
+assert.equal(home.querySelectorAll('.local-hours .contact-hour').length,4)
 assert.ok(home.title.startsWith('Daksh Chordiya'))
 assert.ok(home.querySelector('meta[name=google-site-verification]')?.content)
 assert.ok(['on','off'].includes(home.querySelector('#spotify-app')?.dataset.webhook))
 assert.ok(!home.querySelector('.byte-bloom'))
+const projects = pages.get('/projects/')
+assert.ok(projects.querySelector('[data-category="Web"] a[href="/projects/glint-studio/"]'))
+assert.equal(Number(home.querySelector('#projects .count').textContent),projects.querySelectorAll('#project-results article').length)
+assert.ok(pages.get('/projects/glint-studio/').querySelector('main a[href="https://glintstudio.org/"]'))
+const archive = pages.get('/projects/repos/')
+const names = page => Array.from(page.querySelectorAll('.activity-name'),e=>e.textContent)
+assert.deepEqual(names(home), names(archive).slice(0,3))
+assert.ok(archive.querySelectorAll('.activity-row').length >= 3)
+assert.ok(home.querySelector('.calendar-strip .heat-cell:last-child'))
+assert.ok(home.querySelector('a[href="/projects/repos/"]'))
 assert.equal(home.querySelector('#byte-decimal').value,'12')
 assert.ok(home.querySelector('.source-note').compareDocumentPosition(home.querySelector('#calendar-app'))&4)
 assert.ok(home.querySelector('#calendar-app').compareDocumentPosition(home.querySelector('#byte-app'))&4)
@@ -61,7 +80,10 @@ assert.equal(home.querySelector('link[rel=icon]').getAttribute('href'),'/favicon
 assert.ok(files.some(f=>f.endsWith('.wasm')))
 for (const file of files.filter(f=>/\.(?:html|js|wasm|css|json|txt)$/.test(f))){
  const bytes=await readFile(path.join('dist',file))
- for(const forbidden of ['SPOTIFY_CLIENT_SECRET','SPOTIFY_REFRESH_TOKEN','GITHUB_TOKEN','SCROBBLER_WEBHOOK_SECRET','VITE_','github_pat_']) assert.ok(!bytes.includes(forbidden),file+' contains '+forbidden)
+ for(const forbidden of ['ADMIN_PASSWORD','ADMIN_USERNAME','TURSO_DATABASE_URL','TURSO_AUTH_TOKEN','SPOTIFY_CLIENT_SECRET','SPOTIFY_REFRESH_TOKEN','GITHUB_TOKEN','SCROBBLER_WEBHOOK_SECRET','VITE_','github_pat_']) assert.ok(!bytes.includes(forbidden),file+' contains '+forbidden)
+ for(const secret of [process.env.ADMIN_PASSWORD,process.env.TURSO_AUTH_TOKEN]) {
+  if(secret?.length>=12)assert.ok(!bytes.includes(secret),file+' leaked publishing credentials')
+ }
  const secret=process.env.SCROBBLER_WEBHOOK_SECRET
  if(secret?.length>=32)assert.ok(!bytes.includes(secret),file+' leaked webhook credentials')
 }

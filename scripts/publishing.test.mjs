@@ -1,0 +1,86 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {createClient} from '@libsql/client'
+import {handle} from '../api/content.js'
+import {storage} from '../integration/store.mjs'
+import {parseMedium,render,digest} from '../integration/writing.mjs'
+
+const url='https://test.invalid'
+function app(t) {
+  const client=createClient({url:'file::memory:'})
+  t.after(()=>client.close())
+  const db=storage(client)
+  const env={ADMIN_USERNAME:'writer',ADMIN_PASSWORD:randomUUID()}
+  let cookie=''
+  const post=async(action,data={},origin=url)=>{
+    const request=new Request(url+'/api/content/',{method:'POST',
+      headers:{origin,cookie,'Content-Type':'application/json'},body:JSON.stringify({...data,action})})
+    return handle(request,db,env)
+  }
+  const login=async()=>{
+    const result=await post('login',{username:env.ADMIN_USERNAME,password:env.ADMIN_PASSWORD})
+    assert.equal(result.status,200)
+    assert.match(result.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/)
+    cookie=result.headers.get('set-cookie').split(';')[0]
+  }
+  const get=path=>handle(new Request(url+path),db,env)
+  return {login,post,get,env}
+}
+
+test('no login, wrong origin, missing configuration or repeated failures block writes',async t=>{
+  const {post,login,env}=app(t)
+  assert.equal((await post('publish')).status,401)
+  await login()
+  assert.equal((await post('publish',{},'https://other.invalid')).status,403)
+  env.ADMIN_PASSWORD=randomUUID()
+  assert.equal((await post('library')).status,401)
+  for (let i=0;i<6;i++) assert.equal((await post('login',{})).status,401)
+  assert.equal((await post('login',{})).status,429)
+  delete env.ADMIN_PASSWORD
+  assert.equal((await post('login',{})).status,503)
+})
+for(const kind of ['read','project']) test(kind+' lifecycle, canonical HTML and sitemap',async t=>{
+  const {login,post,get}=app(t)
+  await login()
+  const entry={kind,title:'A <small> test',body:'## A heading\n\n**One**\n\n<script>alert(1)</script>'}
+  const saved=await (await post('publish',entry)).json()
+  assert.ok(saved.href)
+  const result=await get(saved.href)
+  assert.equal(result.status,200)
+  const html=await result.text()
+  assert.match(html,/<strong>One<\/strong>/)
+  assert.match(html,/1 min read/)
+  assert.doesNotMatch(html,/<script>alert/)
+  assert.ok(html.includes('rel="canonical"'))
+  assert.ok((await (await get('/entries.xml')).text()).includes(saved.href))
+  const listing=await (await get('/api/content/?kind='+kind)).json()
+  assert.equal(listing.items.length,1)
+  assert.equal(listing.items[0].body,undefined)
+  assert.equal((await post('publish',{...entry,...saved,updated:1})).status,409)
+  const edited=await (await post('publish',{...entry,...saved,body:'Updated'})).json()
+  assert.equal(edited.href,saved.href)
+  assert.match(await (await get(edited.href)).text(),/Updated/)
+  assert.equal((await post('unpublish',edited)).status,200)
+  assert.equal((await get(edited.href)).status,404)
+  assert.equal((await (await get('/api/content/?kind='+kind)).json()).items.length,0)
+  assert.ok(!(await (await get('/entries.xml')).text()).includes(edited.href))
+  assert.equal((await (await post('get',edited)).json()).entry.body,'Updated')
+  await post('logout')
+  assert.equal((await post('library')).status,401)
+})
+test('no store is required for a public empty collection',async()=>{
+  const response=await handle(new Request(url+'/api/content/?kind=read'),null,{})
+  assert.deepEqual(await response.json(),{items:[]})
+})
+test('Medium parses RSS safely and estimates minutes from visible words',()=>{
+  const rss=(link)=>'<rss><channel><item><title>Notes &amp; code</title><pubDate>11 Dec 2026 00:00:00 GMT</pubDate><link>'+link+'</link><content:encoded><![CDATA[<p>'+'test '.repeat(640)+'</p>]]></content:encoded></item></channel></rss>'
+  assert.deepEqual(parseMedium('<rss><channel/></rss>'),[])
+  assert.deepEqual(parseMedium(rss('javascript:alert(1)')),[])
+  const [s]=parseMedium(rss('https://medium.com/@dakshck/test?source=rss'))
+  assert.equal(s.title,'Notes & code')
+  assert.equal(s.minutes,3)
+  assert.equal(s.href,'https://medium.com/@dakshck/test')
+  assert.equal(digest(render('word '.repeat(2600))).minutes,12)
+  assert.doesNotMatch(render('[hello](javascript:alert(1))'),/href=/)
+})

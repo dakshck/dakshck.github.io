@@ -1,4 +1,9 @@
 import http from 'node:http'
+import {handle} from '../api/content.js'
+import {storage} from '../integration/store.mjs'
+import {createClient} from '@libsql/client'
+// Opt in to a disposable local database. Preview never writes to the hosted store.
+const store=process.env.LOCAL_WRITING==='1'?storage(createClient({url:'file::memory:'})):null
 import path from 'node:path'
 import {readFile,stat,access} from 'node:fs/promises'
 import {execFile} from 'node:child_process'
@@ -6,7 +11,7 @@ import {promisify} from 'node:util'
 const exec=promisify(execFile)
 const root=path.resolve('dist')
 const port=Number(process.env.PORT||4174)
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.wasm':'application/wasm','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.xml':'application/xml','.txt':'text/plain'}
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.wasm':'application/wasm','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.mp3':'audio/mpeg','.woff2':'font/woff2','.xml':'application/xml','.txt':'text/plain'}
 const previewCache=new Map()
 async function api(name, fresh){
  const hit=previewCache.get(name)
@@ -14,16 +19,25 @@ async function api(name, fresh){
  const binary=path.join(process.env.CARGO_TARGET_DIR||'target','debug',name+(process.platform==='win32'?'.exe':''))
  let body
  try{await access(binary);body=JSON.parse((await exec(path.resolve(binary),['--local'],{timeout:20000})).stdout)}
- catch{body=name==='spotify'?{status:'unavailable'}:{source:'Snapshot',calendar:JSON.parse(await readFile('content/calendar.json','utf8'))}}
- previewCache.set(name,{body,expires:Date.now()+(name==='spotify'?1000:1800000)})
+ catch{body=name==='spotify'?{status:'unavailable'}:name==='repositories'?null:{source:'Snapshot',calendar:JSON.parse(await readFile('content/calendar.json','utf8'))}}
+ previewCache.set(name,{body,expires:Date.now()+({spotify:1000,repositories:300000,contributions:1800000})[name]})
  return body
 }
 await access(path.join(root,'index.html')).catch(()=>{throw Error('Build the portfolio first with npm run build.')})
 const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url||'/','http://127.0.0.1')
+  if(/^\/(api\/content\/?|(?:reads|projects\/notes)\/[a-z0-9-]+\/?|entries\.xml)$/.test(url.pathname)){
+   const request=new Request('http://'+req.headers.host+url.pathname+url.search,{
+    method:req.method,headers:req.headers,...(req.method==='POST'?{body:req,duplex:'half'}:{})
+   })
+   const result=await handle(request,store)
+   res.writeHead(result.status,Object.fromEntries(result.headers))
+   res.end(req.method==='HEAD'?undefined:Buffer.from(await result.arrayBuffer()))
+   return
+  }
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{Allow:'GET, HEAD'}).end();return}
-  const match=/^\/api\/(spotify|contributions)\/?$/.exec(url.pathname)
+  const match=/^\/api\/(spotify|contributions|repositories)\/?$/.exec(url.pathname)
   if(match){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(req.method==='HEAD'?'':JSON.stringify(await api(match[1],match[1]==='spotify' && url.search==='?live=1')));return}
   let file=path.resolve(root,'.'+decodeURIComponent(url.pathname))
   if(file!==root && !file.startsWith(root+path.sep)){res.writeHead(403).end();return}

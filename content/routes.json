@@ -9,13 +9,25 @@
     "route": "/projects/",
     "slug": "projects",
     "title": "C and Linux Projects — Daksh Chordiya",
-    "description": "Small C programs, Linux utilities, and a personal website. Explore the source and what each project is teaching me."
+    "description": "C programs, Linux utilities and web projects, including Glint Studio. Explore the source and what each project is teaching me."
+  },
+  {
+    "route": "/projects/repos/",
+    "slug": "projects-repos",
+    "title": "Public Repositories — Daksh Chordiya",
+    "description": "Browse Daksh Chordiya’s public GitHub repositories, ordered by the latest commit on each default branch."
   },
   {
     "route": "/learning/",
     "slug": "learning",
     "title": "Learning C, Linux and Computer Architecture — Daksh Chordiya",
     "description": "From C and Linux foundations to embedded systems and intelligent hardware. A roadmap that separates current practice from future interests."
+  },
+  {
+    "route": "/reads/",
+    "slug": "reads",
+    "title": "Reads — Articles by Daksh Chordiya",
+    "description": "Articles by Daksh Chordiya on building small projects, working with C and Linux, and learning how computers work. Includes writing from Medium."
   },
   {
     "route": "/about/",
@@ -34,6 +46,12 @@
     "slug": "projects-filepeek",
     "title": "Filepeek — Linux File Inspector in C by Daksh Chordiya",
     "description": "A lightweight Linux utility that inspects a regular file and prints its name, size, permissions and last-modified time. A small way to get closer to the operating system."
+  },
+  {
+    "route": "/projects/glint-studio/",
+    "slug": "projects-glint-studio",
+    "title": "Glint Studio — Website Project by Daksh Chordiya",
+    "description": "How Daksh Chordiya built a Next.js portfolio for Glint Studio, with dedicated pages for ads and websites and a private dashboard for updates."
   },
   {
     "route": "/404.html",

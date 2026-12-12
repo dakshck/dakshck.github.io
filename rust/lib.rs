@@ -53,6 +53,7 @@ mod tests {
     }
 }
 pub mod calendar;
+pub mod repositories;
 pub fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")

@@ -1,3 +1,4 @@
+import {setupSnake} from '/snake.js'
 import {observePresence} from '/presence.js'
 import {setupHero} from '/hero.js'
 const $ = (selector, scope = document) => scope.querySelector(selector)
@@ -8,7 +9,7 @@ const menu = $('.mobile-menu-trigger')
 const status = $('#announcement')
 nav.id = 'navigation'
 menu.setAttribute('aria-controls', nav.id)
-let stopPresence, stopHero, entrance, islands, bootObserver, boot, player, playing = false, navigation = 0
+let stopSnake, stopPresence, stopHero, entrance, islands, bootObserver, boot, player, playing = false, navigation = 0
 
 function closeSocial(focus = false) {
   const disclosure = $('.hero-links[open]')
@@ -59,13 +60,30 @@ function enhance() {
       for (const e of entries) if (e.isIntersecting) {islands.unobserve(e.target); mount(e.target)}
     }, {rootMargin:'400px'})
   }
-  all('#byte-app,#spotify-app,#archive-app,#calendar-app').forEach(el => islands ? islands.observe(el) : mount(el))
+  all('#byte-app,#spotify-app,#archive-app,#calendar-app,#repos-app').forEach(el => islands ? islands.observe(el) : mount(el))
 }
 document.addEventListener('portfolio-ready', enhance)
 
+function refreshRepositories(){
+  const list = $('#repos-app[data-mounted]')
+  if (!list || document.hidden) return
+  const bounds = list.getBoundingClientRect()
+  if (bounds.top < innerHeight && bounds.bottom > 0) {
+    list.dispatchEvent(new Event('portfolio-mount',{bubbles:true}))
+  }
+}
+setInterval(refreshRepositories, 300000)
+document.addEventListener('visibilitychange', refreshRepositories)
+
 function currentPage(){
+  if ($('#reads-list,#project-results,#projects .project-list')) {
+    const main = $('#main')
+    import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
+  }
   stopPresence?.()
   stopHero?.()
+  stopSnake?.()
+  stopSnake=setupSnake()
   stopHero=setupHero()
   const presence=$('#spotify-app')
   stopPresence=presence ? observePresence(presence) : null
@@ -75,15 +93,8 @@ function currentPage(){
     if (selected) link.setAttribute('aria-current','page')
     else link.removeAttribute('aria-current')
   }
-  const scroll = $('.calendar-scroll')
-  if (scroll) scroll.scrollLeft = scroll.scrollWidth
-  const calendar = $('#calendar-app')
-  calendar?.addEventListener('calendar-ready', () => {
-    const view = $('.calendar-scroll',calendar)
-    if (view && !calendar.contains(document.activeElement)) view.scrollLeft = view.scrollWidth
-  },{once:true})
   bootObserver?.disconnect()
-  const hosts=all('#byte-app,#spotify-app,#archive-app,#calendar-app')
+  const hosts=all('#byte-app,#spotify-app,#archive-app,#calendar-app,#repos-app')
   function loadRust(){
     bootObserver?.disconnect()
     if(!boot) boot=import('/islands.js').catch(()=>{boot=null;status.textContent='Interactive controls could not load. Refresh to retry.'})
@@ -114,7 +125,7 @@ async function go(url,pop = false) {
     islands?.disconnect(); entrance?.disconnect()
     $('#main').replaceWith(main)
     document.title = doc.title
-    for (const selector of ['meta[name=description]','meta[name=robots]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','link[rel=canonical]','script[type="application/ld+json"]']) {
+    for (const selector of ['meta[name=description]','meta[name=robots]','meta[property="og:type"]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','link[rel=canonical]','script[type="application/ld+json"]']) {
       $(selector)?.remove()
       const el = $(selector,doc)
       if (el) document.head.append(el)
@@ -151,45 +162,106 @@ async function sound(button) {
   } catch {status.textContent='Ambient audio is unavailable in this browser.'}
   finally{button.disabled=false}
 }
-const dialog=document.createElement('dialog')
-dialog.className='command-dialog'
-dialog.setAttribute('aria-labelledby','command-title')
-dialog.innerHTML='<div class="command-heading"><h2 id="command-title">Find your way around.</h2><button aria-label="Close search">×</button></div><input type="search" aria-label="Search pages, projects and actions" placeholder="Search pages, projects and actions…"><div class="command-results"></div><div class="command-footer"><span>↑ ↓ to navigate</span><span>Enter to select</span><span>Esc to close</span></div>'
+const dialog = document.createElement('dialog')
+dialog.className = 'command-dialog'
+dialog.setAttribute('aria-label','Search the portfolio')
+dialog.innerHTML = `
+  <div class="command-search">
+    <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    <input type="text" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command-list" aria-label="Search pages, projects and actions" placeholder="Search pages, projects and actions…">
+    <button aria-label="Close search">Esc</button>
+  </div>
+  <div id="command-list" role="listbox" aria-label="Search results" class="command-results"></div>
+  <div class="key-guide"><span><kbd>↑</kbd><kbd>↓</kbd> Move</span><span><kbd>↵</kbd> Open</span><span class="result-count"></span></div>`
 document.body.append(dialog)
 const field=$('input',dialog), results=$('.command-results',dialog)
-const commands=[
- ['Home','/'],['All projects','/projects/'],['Learning journey','/learning/'],['About Daksh','/about/'],['Say hello','/#contact'],
- ['Selected projects','/#projects'],['GitHub activity','/#github'],['GitHub contributions','/#calendar-title'],['Off the clock · games and music','/#off-clock'],
- ['Taskman · C','/projects/taskman/'],['Filepeek · C','/projects/filepeek/'],['Portfolio source','https://github.com/dakshck/dakshck.github.io'],
- ['GitHub profile','https://github.com/dakshck'],['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']
+const sections=[
+ ['Pages', [['Home','/'],['Projects','/projects/'],['Repositories','/projects/repos/'],['Learning journey','/learning/'],['Reads','/reads/'],['About Daksh','/about/']]],
+ ['On this site', [['Say hello','/#contact'],['Selected projects','/#projects'],['GitHub activity','/#github'],['Contributions & Snake','/#calendar-title'],['Off the clock · games and music','/#off-clock']]],
+ ['Projects', [['Taskman · C','/projects/taskman/'],['Filepeek · C','/projects/filepeek/'],['Glint Studio · Web','/projects/glint-studio/'],['Portfolio source','https://github.com/dakshck/dakshck.github.io'],['GitHub profile','https://github.com/dakshck']]],
+ ['Actions', [['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']]]
 ]
-if ($('a[href="/notes/"]',nav)) commands.push(['Notes','/notes/'])
-let trigger
-function runCommand(value){
+if ($('a[href="/notes/"]',nav)) sections[0][1].push(['Notes','/notes/'])
+let choices=[], active=-1
+function runCommand(value) {
   dialog.close()
   if (value === 'copy') return copyEmail()
   if (['light','dark','system'].includes(value)) return window.portfolioPreference('theme',value)
   const url=new URL(value,location.href)
   if (url.origin === location.origin) go(url); else location.assign(url.href)
 }
-function findCommands(){
-  results.replaceChildren()
-  for(const [name,value] of commands.filter(c=>c.join(' ').toLowerCase().includes(field.value.trim().toLowerCase()))){
-    const button=document.createElement('button');button.textContent=name;button.onclick=()=>runCommand(value);results.append(button)
-  }
-  if(!results.children.length) results.textContent='No matching commands.'
+function highlight(index, scroll=true) {
+  if (!choices.length) return
+  choices[active]?.setAttribute('aria-selected','false')
+  active = (index + choices.length) % choices.length
+  const row = choices[active]
+  row.setAttribute('aria-selected','true')
+  field.setAttribute('aria-activedescendant',row.id)
+  if (scroll) row.scrollIntoView({block:'nearest',behavior:'instant'})
 }
-function search(){if(dialog.open){dialog.close();return}trigger=document.activeElement;field.value='';findCommands();dialog.showModal();field.focus()}
+function findCommands() {
+  results.replaceChildren()
+  field.removeAttribute('aria-activedescendant')
+  const query=field.value.trim().toLowerCase()
+  choices=[]
+  active=-1
+  for (const [label,items] of sections) {
+    const matches=items.filter(item=>item.join(' ').toLowerCase().includes(query))
+    if (!matches.length) continue
+    const group=document.createElement('div')
+    group.setAttribute('role','group')
+    group.setAttribute('aria-label',label)
+    const title=document.createElement('div')
+    title.className='command-label'
+    title.textContent=label
+    title.setAttribute('aria-hidden','true')
+    group.append(title)
+    for (const [name,value] of matches) {
+      const i=choices.length
+      const option=document.createElement('div')
+      option.id='result-'+i
+      option.setAttribute('role','option')
+      option.setAttribute('aria-selected','false')
+      const glyph=document.createElement('span')
+      glyph.setAttribute('aria-hidden','true')
+      glyph.textContent=value.startsWith('https:')?'↗':value.includes('#')?'#':label==='Actions'?'◇':label==='Projects'?'{}':'/'
+      option.append(glyph,document.createTextNode(name))
+      option.onpointermove=()=>highlight(i,false)
+      option.onmousedown=e=>e.preventDefault()
+      option.onclick=()=>runCommand(value)
+      choices.push(option)
+      group.append(option)
+    }
+    results.append(group)
+  }
+  if(!choices.length) {
+    const empty=document.createElement('p')
+    empty.textContent='No matches. Try “projects” or “theme”.'
+    results.append(empty)
+  }
+  $('.result-count',dialog).textContent=choices.length+' result'+(choices.length===1?'':'s')
+  results.scrollTop=0
+  highlight(0,false)
+}
+function search() {
+  if(dialog.open) return dialog.close()
+  closeSocial()
+  showMenu(false)
+  field.value=''
+  dialog.showModal()
+  findCommands()
+  field.focus()
+}
 field.oninput=findCommands
-dialog.addEventListener('close',()=>trigger?.focus())
-dialog.addEventListener('click',e=>{if(e.target===dialog || e.target.closest('[aria-label="Close search"]'))dialog.close()})
-dialog.addEventListener('keydown',e=>{
-  const choices=all('button',results)
-  if(!choices.length)return
-  if(e.key==='Enter' && e.target===field){e.preventDefault();choices[0].click()}
-  if(['ArrowDown','ArrowUp'].includes(e.key)){
-    e.preventDefault();const i=choices.indexOf(document.activeElement)
-    choices[(i<0?(e.key==='ArrowDown'?0:choices.length-1):(i+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length)].focus()
+dialog.addEventListener('click',e=>{
+  if(e.target===dialog || e.target.closest('[aria-label="Close search"]'))dialog.close()
+})
+field.addEventListener('keydown',e=>{
+  if (e.isComposing) return
+  if (e.key==='Enter') { e.preventDefault(); choices[active]?.click() }
+  if (e.key==='ArrowDown'||e.key==='ArrowUp') {
+    e.preventDefault()
+    highlight(active+(e.key==='ArrowDown'?1:-1))
   }
 })
 const dayFormat=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
@@ -260,7 +332,6 @@ document.addEventListener('click',e=>{
  if(el.closest('.mobile-menu-trigger')){showMenu(!nav.classList.contains('is-open'));return}
  if(!el.closest('.desktop-nav')) showMenu(false)
  if(el.closest('.theme-button'))return window.portfolioPreference('theme',root.dataset.theme==='dark'?'light':'dark')
- if(el.closest('.search-trigger'))return search()
  const copy=el.closest('[aria-label="Copy email address"]');if(copy)return copyEmail(copy)
  const audio=el.closest('.music-button');if(audio)return sound(audio)
  const day=el.closest('.heat-cell');if(day)return selectDay(day)

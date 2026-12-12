@@ -11,7 +11,8 @@
     "preview": "node scripts/serve.mjs",
     "refresh:github": "node integration/calendar.mjs",
     "check:static": "node scripts/check-static.mjs",
-    "test": "cargo test --all-targets",
+    "test": "cargo test --all-targets && npm run test:publishing",
+    "test:publishing": "node --test scripts/publishing.test.mjs",
     "spotify:authorize": "node scripts/spotify-authorize.mjs"
   },
   "devDependencies": {
@@ -20,7 +21,11 @@
     "tailwindcss": "4.3.5"
   },
   "dependencies": {
+    "@libsql/client": "0.18.0",
     "@vercel/functions": "4.0.0",
+    "fast-xml-parser": "5.12.1",
+    "html-to-text": "10.0.1",
+    "markdown-it": "15.0.3",
     "socket.io-client": "4.8.4"
   }
 }

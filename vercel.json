@@ -9,7 +9,22 @@
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/:path*/index.html", "destination": "/:path*/", "permanent": true }
   ],
+  "headers": [
+    { "source": "/admin/:path*", "headers": [
+      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" },
+      { "key": "Cache-Control", "value": "private, no-store" }
+    ] }
+  ],
   "rewrites": [
+    { "source": "/api/content/", "destination": "/api/content" },
+    { "source": "/reads/:slug/", "destination": "/api/content?kind=read&slug=:slug" },
+    { "source": "/projects/notes/:slug/", "destination": "/api/content?kind=project&slug=:slug" },
+    { "source": "/entries.xml", "destination": "/api/content?kind=sitemap" },
+    {
+      "source": "/api/repositories/",
+      "destination": "/api/repositories"
+    },
     {
       "source": "/api/playback/",
       "destination": "/api/playback"

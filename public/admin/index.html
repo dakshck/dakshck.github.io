@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Write · dakshck</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/preferences.js"></script>
+  <script type="module" src="/admin/publish.js"></script>
+</head>
+<body>
+<main class="studio">
+  <div class="studio-bar">
+    <a class="wordmark" href="/">dakshck</a>
+    <span class="studio-path">/ write</span>
+    <button id="logout" type="button" hidden>Sign out</button>
+  </div>
+  <form id="sign-in" method="post" hidden>
+    <h1>Sign in to write.</h1>
+    <label>Username<input name="username" autocomplete="username" required maxlength="128"></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
+    <button class="ink">Sign in</button>
+  </form>
+  <form id="compose" method="post" hidden>
+    <div class="writing-tools">
+      <label><span class="sr-only">Publish as</span><select name="kind"><option value="read">Article</option><option value="project">Project</option></select></label>
+      <select aria-label="Project category" name="category" hidden><option>Other</option><option>CLI &amp; systems</option><option>Web</option></select>
+      <button id="new-entry" type="button" hidden>New</button>
+      <button class="ink" id="publish">Publish</button>
+    </div>
+    <textarea name="title" class="writing-title" rows="1" aria-label="Title" placeholder="Title" maxlength="140" required></textarea>
+    <textarea name="body" class="writing-body" rows="9" aria-label="Text" placeholder="Tell your story…" maxlength="60000" required></textarea>
+    <div class="writing-foot">
+      <output id="length"></output>
+      <button id="withdraw" type="button" hidden>Unpublish</button>
+    </div>
+  </form>
+  <p role="status" id="message"></p>
+  <section id="library" hidden><h2>Your writing</h2><div></div></section>
+</main>
+</body>
+</html>

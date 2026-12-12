@@ -69,7 +69,7 @@ pub fn render(calendar: &Calendar, source: &str) -> String {
         "contributions"
     };
     format!(
-        r#"<div class="calendar-caption"><strong>{total} {summary}</strong><span>{source} · {captured}</span></div><div class="calendar-layout"><div class="weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div><div class="calendar-scroll"><div class="calendar-months" aria-hidden="true">{months}</div><div class="calendar-days" role="group" aria-label="Daily GitHub contributions">{cells}</div></div></div><div class="calendar-tooltip" hidden aria-hidden="true"><time></time><strong></strong></div><div class="calendar-foot"><output class="calendar-hint" aria-live="polite">Explore a day</output><span class="heat-key">Less <i></i><i></i><i></i><i></i><i></i> More</span></div>"#
+        r#"<div class="calendar-caption"><strong>{total} {summary}</strong><span>{source} · {captured}</span></div><div class="calendar-layout"><div class="weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div><div class="calendar-scroll"><div class="calendar-strip"><div class="calendar-months" aria-hidden="true">{months}</div><div class="calendar-days" role="group" aria-label="Daily GitHub contributions">{cells}</div></div></div></div><div class="calendar-tooltip" hidden aria-hidden="true"><time></time><strong></strong></div><div class="calendar-foot"><output class="calendar-hint" aria-live="polite">Explore a day</output><span class="heat-key">Less <i></i><i></i><i></i><i></i><i></i> More</span></div>"#
     )
 }
 #[cfg(test)]

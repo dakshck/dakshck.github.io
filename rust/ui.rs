@@ -1,5 +1,6 @@
+use dakshck::repositories::{self, Repositories};
 use dakshck::{Calendar, INITIAL_BYTE, calendar, describe};
-use leptos::prelude::*;
+use leptos::{leptos_dom::helpers::window_event_listener_untyped, prelude::*};
 use serde::Deserialize;
 use std::cell::RefCell;
 use wasm_bindgen::{JsCast, closure::Closure};
@@ -87,14 +88,44 @@ fn Archive() -> impl IntoView {
             .unwrap();
     let query = RwSignal::new(params.get("q").unwrap_or_default());
     let category = RwSignal::new(match params.get("category").as_deref() {
+        Some("Other") => "Other",
         Some("Web") => "Web",
         Some("CLI & systems") => "CLI & systems",
         _ => "All projects",
     });
     let count = RwSignal::new(0);
+    let revision = RwSignal::new(0u32);
+    let listener =
+        window_event_listener_untyped("projects-ready", move |_| revision.update(|n| *n += 1));
+    on_cleanup(move || listener.remove());
+    let available = Memo::new(move |_| {
+        revision.track();
+        ["All projects", "CLI & systems", "Web", "Other"]
+            .into_iter()
+            .filter(|cat| {
+                *cat == "All projects"
+                    || document()
+                        .query_selector(&format!(
+                            r#"#project-results article[data-category="{cat}"]"#
+                        ))
+                        .ok()
+                        .flatten()
+                        .is_some()
+            })
+            .collect::<Vec<_>>()
+    });
+    let selected = Memo::new(move |_| {
+        let requested = category.get();
+        if available.with(|choices| choices.contains(&requested)) {
+            requested
+        } else {
+            "All projects"
+        }
+    });
     Effect::new(move |_| {
+        revision.track();
         let q = query.get().trim().to_lowercase();
-        let cat = category.get();
+        let cat = selected.get();
         let mut total = 0;
         if let Ok(rows) = document().query_selector_all("#project-results article") {
             for i in 0..rows.length() {
@@ -133,9 +164,9 @@ fn Archive() -> impl IntoView {
     });
     view! {<div class="archive-controls"><label class="search-field"><input aria-label="Search projects" type="search" placeholder="Find a project, language, or idea…" prop:value=move||query.get() on:input=move|e|query.set(event_target_value(&e))/>
     <Show when=move||!query.get().is_empty()><button aria-label="Clear search" on:click=move|_|query.set(String::new())>"×"</button></Show></label>
-    <div class="archive-tabs" role="tablist" aria-label="Project categories">{["All projects","CLI & systems","Web"].into_iter().enumerate().map(move|(i,cat)|view!{<button id=format!("category-{i}") role="tab" aria-controls="project-results" tabindex=move||if category.get()==cat{0}else{-1} aria-selected=move||(category.get()==cat).to_string() on:click=move|_|category.set(cat)>{cat}</button>}).collect_view()}</div>
-    <p class="filter-count" aria-live="polite">{move||match count.get(){0=>"No projects match.".into(),1=>"1 project".into(),n=>format!("{n} projects")}}</p>
-    <Show when=move||count.get()==0><button class="button subtle" on:click=move|_|{query.set(String::new());category.set("All projects");}>"Clear filters"</button></Show></div>}
+    <div class="archive-tabs" role="tablist" aria-label="Project categories">{move||available.get().into_iter().enumerate().map(move|(i,cat)|view!{<button id=format!("category-{i}") role="tab" aria-controls="project-results" tabindex=move||if selected.get()==cat{0}else{-1} aria-selected=move||(selected.get()==cat).to_string() on:click=move|_|category.set(cat)>{cat}</button>}).collect_view()}</div>
+    <div class="project-summary"><p class="filter-count" aria-live="polite">{move||match count.get(){0=>"No projects match.".into(),1=>"1 project".into(),n=>format!("{n} projects")}}</p>
+    <Show when=move||count.get()==0><button class="filter-reset" on:click=move|_|{query.set(String::new());category.set("All projects");}>"Clear filters"</button></Show></div></div>}
 }
 
 mod spotify;
@@ -163,6 +194,25 @@ fn activate(host: HtmlElement) {
         "byte-app" => mount(host, || view! {<ByteExplorer/>}.into_any()),
         "archive-app" => mount(host, || view! {<Archive/>}.into_any()),
         "spotify-app" => mount(host, || view! {<Spotify/>}.into_any()),
+        "repos-app" => {
+            if host.has_attribute("aria-busy") {
+                return;
+            }
+            host.set_attribute("aria-busy", "true").ok();
+            let all = host.closest("#github").ok().flatten().is_none();
+            wasm_bindgen_futures::spawn_local(async move {
+                if let Some(list) = data::<Repositories>("/api/repositories/").await
+                    && host.is_connected()
+                    && !host.contains(document().active_element().as_deref())
+                {
+                    let markup = repositories::render(&list, all, true);
+                    if host.inner_html() != markup {
+                        host.set_inner_html(&markup);
+                    }
+                }
+                host.remove_attribute("aria-busy").ok();
+            });
+        }
         "calendar-app" => {
             host.set_attribute("aria-busy", "true").ok();
             wasm_bindgen_futures::spawn_local(async move {

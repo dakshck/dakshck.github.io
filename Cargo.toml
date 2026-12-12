@@ -36,6 +36,9 @@ path="api/spotify.rs"
 [[bin]]
 name="contributions"
 path="api/contributions.rs"
+[[bin]]
+name="repositories"
+path="api/repositories.rs"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies.reqwest]
 version="0.12"
 default-features=false

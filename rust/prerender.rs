@@ -1,3 +1,4 @@
+use dakshck::repositories::{self, Repositories};
 use dakshck::{Calendar, calendar, escape};
 use pulldown_cmark::{Parser, html};
 use serde::Deserialize;
@@ -89,7 +90,7 @@ fn structured_data(base: &str, page: &Route) -> String {
     let mut current = json!({
         "@type": match page.route.as_str() {
             "/about/" => "ProfilePage",
-            "/projects/" | "/notes/" => "CollectionPage",
+            "/projects/" | "/projects/repos/" | "/reads/" | "/notes/" => "CollectionPage",
             _ => "WebPage",
         },
         "@id": format!("{url}#page"), "url": url,
@@ -123,7 +124,7 @@ fn structured_data(base: &str, page: &Route) -> String {
                 "image": format!("{home}images/daksh.webp"),
                 "sameAs": [
                     "https://github.com/dakshck", "https://x.com/dakshck_/",
-                    "https://www.instagram.com/daksh.ck/"
+                    "https://www.instagram.com/daksh.ck/", "https://medium.com/@dakshck"
                 ]
             },
             current
@@ -137,6 +138,7 @@ fn structured_data(base: &str, page: &Route) -> String {
 fn main() -> Result<()> {
     let routes: Vec<Route> = serde_json::from_str(&read("content/routes.json")?)?;
     let cal: Calendar = serde_json::from_str(&read("content/calendar.json")?)?;
+    let repos: Repositories = serde_json::from_str(&read("content/repositories.json")?)?;
     let year = env::var("BUILD_YEAR").unwrap_or_else(|_| cal.captured[..4].to_string());
     let mut header = read("content/header.html")?;
     let footer = read("content/footer.html")?.replace("{{YEAR}}", &year);
@@ -177,8 +179,33 @@ fn main() -> Result<()> {
     let mut pages = Vec::new();
     let listener = env::var("LISTENBRAINZ_USERNAME").unwrap_or_else(|_| "dakshck".into());
     let webhook = env::var("SCROBBLER_WEBHOOK_SECRET").is_ok_and(|key| key.len() >= 32);
+    let hours = (0..24)
+        .map(|hour| {
+            if (17..21).contains(&hour) {
+                r#"<i class="contact-hour"></i>"#
+            } else {
+                "<i></i>"
+            }
+        })
+        .collect::<String>();
+    let recent = &cal.days[cal.days.len().saturating_sub(30)..];
+    let peak = recent.iter().map(|day| day.count).max().unwrap_or(1).max(1);
+    let ring = recent.iter().enumerate().map(|(i, day)| {
+        let angle = i as i32 * 12 - 89;
+        let stroke = if day.count == 0 {String::new()} else {
+            let opacity = 0.42+0.58*f64::from(day.count)/f64::from(peak);
+            format!(r#" style="stroke:var(--foreground);opacity:{opacity:.2}""#)
+        };
+        format!(r#"<circle cx="42" cy="42" r="40" transform="rotate({angle} 42 42)"{stroke}></circle>"#)
+    }).collect::<String>();
     for r in routes {
         let body = read(format!("content/pages/{}.html", r.slug))?
+            .replace(
+                "{{REPOSITORIES}}",
+                &repositories::render(&repos, r.route == "/projects/repos/", false),
+            )
+            .replace("{{RING}}", &ring)
+            .replace("{{HOURS}}", &hours)
             .replace("{{LISTENER}}", &escape(&listener))
             .replace("{{WEBHOOK}}", if webhook { "on" } else { "off" })
             .replace("{{CALENDAR}}", &calendar::render(&cal, "Snapshot"));
@@ -249,7 +276,9 @@ fn main() -> Result<()> {
             r#"<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>"#
         ),
     )?;
-    let robots = format!("User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n");
+    let robots = format!(
+        "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\nSitemap: {base}/entries.xml\n"
+    );
     put("dist/robots.txt", &robots)?;
     Ok(())
 }
