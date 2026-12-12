@@ -1,4 +1,5 @@
 import {observePresence} from '/presence.js'
+import {setupHero} from '/hero.js'
 const $ = (selector, scope = document) => scope.querySelector(selector)
 const all = (selector, scope = document) => Array.from(scope.querySelectorAll(selector))
 const root = document.documentElement
@@ -7,7 +8,7 @@ const menu = $('.mobile-menu-trigger')
 const status = $('#announcement')
 nav.id = 'navigation'
 menu.setAttribute('aria-controls', nav.id)
-let stopPresence, entrance, islands, bootObserver, boot, player, playing = false, navigation = 0
+let stopPresence, stopHero, entrance, islands, bootObserver, boot, player, playing = false, navigation = 0
 
 function closeSocial(focus = false) {
   const disclosure = $('.hero-links[open]')
@@ -64,6 +65,8 @@ document.addEventListener('portfolio-ready', enhance)
 
 function currentPage(){
   stopPresence?.()
+  stopHero?.()
+  stopHero=setupHero()
   const presence=$('#spotify-app')
   stopPresence=presence ? observePresence(presence) : null
   showMenu(false); closeSocial()
@@ -111,7 +114,7 @@ async function go(url,pop = false) {
     islands?.disconnect(); entrance?.disconnect()
     $('#main').replaceWith(main)
     document.title = doc.title
-    for (const selector of ['meta[name=description]','meta[name=robots]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','link[rel=canonical]']) {
+    for (const selector of ['meta[name=description]','meta[name=robots]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','link[rel=canonical]','script[type="application/ld+json"]']) {
       $(selector)?.remove()
       const el = $(selector,doc)
       if (el) document.head.append(el)
@@ -156,7 +159,7 @@ document.body.append(dialog)
 const field=$('input',dialog), results=$('.command-results',dialog)
 const commands=[
  ['Home','/'],['All projects','/projects/'],['Learning journey','/learning/'],['About Daksh','/about/'],['Say hello','/#contact'],
- ['Selected projects','/#projects'],['GitHub activity','/#github'],['GitHub contributions','/#calendar-title'],['Off the clock · games and ListenBrainz','/#off-clock'],
+ ['Selected projects','/#projects'],['GitHub activity','/#github'],['GitHub contributions','/#calendar-title'],['Off the clock · games and music','/#off-clock'],
  ['Taskman · C','/projects/taskman/'],['Filepeek · C','/projects/filepeek/'],['Portfolio source','https://github.com/dakshck/dakshck.github.io'],
  ['GitHub profile','https://github.com/dakshck'],['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']
 ]

@@ -2,37 +2,37 @@
   {
     "route": "/",
     "slug": "home",
-    "title": "dakshck — computing from the ground up",
-    "description": "Daksh Chordiya’s personal engineering journal. A student building foundations in C, Linux and computer architecture through small, real projects."
+    "title": "Daksh Chordiya (dakshck) — C, Linux & Projects",
+    "description": "Explore Daksh Chordiya’s projects and engineering journal. I’m a student in Pune, India, learning C and Linux by building tools like Taskman and Filepeek."
   },
   {
     "route": "/projects/",
     "slug": "projects",
-    "title": "Projects — dakshck",
+    "title": "C and Linux Projects — Daksh Chordiya",
     "description": "Small C programs, Linux utilities, and a personal website. Explore the source and what each project is teaching me."
   },
   {
     "route": "/learning/",
     "slug": "learning",
-    "title": "Learning journey — dakshck",
+    "title": "Learning C, Linux and Computer Architecture — Daksh Chordiya",
     "description": "From C and Linux foundations to embedded systems and intelligent hardware. A roadmap that separates current practice from future interests."
   },
   {
     "route": "/about/",
     "slug": "about",
     "title": "About Daksh Chordiya — dakshck",
-    "description": "A student in India learning by building, breaking, and understanding small programs. Curious about what happens beneath software."
+    "description": "Meet Daksh Chordiya, also known as dakshck. I’m a student in Pune, India, exploring how software works through C, Linux and small programming projects."
   },
   {
     "route": "/projects/taskman/",
     "slug": "projects-taskman",
-    "title": "Taskman — dakshck",
+    "title": "Taskman — Terminal Task Manager in C by Daksh Chordiya",
     "description": "A terminal task manager built from scratch in C. Add tasks, mark them complete, delete them, and bring them back the next time you open the program."
   },
   {
     "route": "/projects/filepeek/",
     "slug": "projects-filepeek",
-    "title": "Filepeek — dakshck",
+    "title": "Filepeek — Linux File Inspector in C by Daksh Chordiya",
     "description": "A lightweight Linux utility that inspects a regular file and prints its name, size, permissions and last-modified time. A small way to get closer to the operating system."
   },
   {

@@ -15,8 +15,12 @@
     "spotify:authorize": "node scripts/spotify-authorize.mjs"
   },
   "devDependencies": {
-    "tailwindcss": "4.3.5",
     "@tailwindcss/cli": "4.3.5",
-    "jsdom": "^29.0.0"
+    "jsdom": "^29.0.0",
+    "tailwindcss": "4.3.5"
+  },
+  "dependencies": {
+    "@vercel/functions": "4.0.0",
+    "socket.io-client": "4.8.4"
   }
 }

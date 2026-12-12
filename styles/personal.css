@@ -44,6 +44,7 @@
 .music-control { position:fixed; right:max(18px,env(safe-area-inset-right)); bottom:max(18px,env(safe-area-inset-bottom)); z-index:45; }
 .music-button { display:flex; align-items:center; gap:9px; min-height:43px; padding:0 13px; border:1px solid var(--input); border-radius:30px; background:var(--popover); color:var(--muted-foreground); box-shadow:0 4px 20px #00000012; font-size:.75rem; }
 .music-button:hover,.music-button.is-playing { color:var(--foreground); border-color:var(--ring); }
+.music-button:not(.is-playing) .sound-on-icon, .music-button.is-playing .sound-off-icon { display:none; }
 .sound-bars { height:14px; display:flex; align-items:center; gap:2px; margin-left:2px; }
 .sound-bars i { width:2px; height:3px; border-radius:2px; background:currentColor; }
 .is-playing .sound-bars i { animation:sound-wave 1.1s ease-in-out infinite alternate; height:11px; }
@@ -52,6 +53,8 @@
 .music-error { position:absolute; bottom:53px; right:0; width:220px; background:var(--popover); color:var(--foreground); padding:12px; border:1px solid var(--border); border-radius:8px; font-size:.75rem; }
 footer.site-footer { padding-bottom:90px; }
 @media(max-width:540px) {
+  .music-control .music-button { justify-content: center; width: 42px; height: 42px; }
+  .music-control .music-button span { display: none; }
   .personal-section { padding:21px 17px; } .game-shelf { gap:11px; } .game-art { height:90px; } .game-monogram { font-size:4.4rem; } .game-info { padding:12px; } .game-info h3 { font-size:.8125rem; } .game-info h3 svg { display:none; } .game-info p { font-size:.6875rem; } .game-abbreviation { font-size:.5625rem; } .record-rings { display:none; } .listening-card { gap:11px; } .record-icon { width:45px; height:45px; }
   .byte-readout > label { font-size:.6875rem; } .byte-readout .decimal-stepper input { padding:3px 5px; font-size:1rem; } .decimal-arrows { width:24px; } .music-button { min-height:41px; padding:0 11px; } .music-control { right:12px; bottom:12px; }
 }

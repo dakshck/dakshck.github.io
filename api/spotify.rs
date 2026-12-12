@@ -89,10 +89,31 @@ fn track_url(metadata: &Value) -> Option<String> {
     {
         return Some(url.into());
     }
-    spotify_url(info).or_else(|| {
-        musicbrainz_id(&metadata["mbid_mapping"]["recording_mbid"])
-            .map(|id| format!("https://musicbrainz.org/recording/{id}"))
-    })
+    if let Some(url) = spotify_url(info) {
+        return Some(url);
+    }
+    let mapping = &metadata["mbid_mapping"];
+    if info["music_service_name"] == "Spotify" {
+        if let Some(url) = mapping["url_rels"].as_array().and_then(|links| {
+            links.iter().find_map(|link| {
+                link["url"]
+                    .as_str()
+                    .filter(|url| url.starts_with("https://open.spotify.com/track/"))
+            })
+        }) {
+            return Some(url.to_owned());
+        }
+        let mut search = reqwest::Url::parse("https://open.spotify.com/search/").ok()?;
+        let query = format!(
+            "{} {}",
+            metadata["track_name"].as_str()?,
+            metadata["artist_name"].as_str()?
+        );
+        search.path_segments_mut().ok()?.pop_if_empty().push(&query);
+        return Some(search.into());
+    }
+    musicbrainz_id(&mapping["recording_mbid"])
+        .map(|id| format!("https://musicbrainz.org/recording/{id}"))
 }
 
 fn track(row: &Value, status: &str) -> Option<Value> {
@@ -189,7 +210,7 @@ fn playing_track(now: &Value) -> Option<Value> {
 
 async fn payload() -> (Value, u32) {
     match load().await {
-        Ok(value) => (value, 5),
+        Ok(value) => (value, 1),
 
         Err(Failure::RateLimit(seconds)) => (json!({"status": "rate-limited"}), seconds),
 
@@ -204,7 +225,12 @@ async fn handler(req: Request) -> Result<Response<ResponseBody>, Error> {
 
     let (body, ttl) = payload().await;
 
-    service::response(200, body, ttl)
+    let fresh = req.uri().query() == Some("live=1")
+        && matches!(
+            body["status"].as_str(),
+            Some("playing" | "recent" | "empty")
+        );
+    service::response(200, body, if fresh { 0 } else { ttl })
 }
 
 #[tokio::main]
@@ -264,6 +290,25 @@ mod tests {
         let now = json!({"payload": {"playing_now": true, "listens": [row]}});
         assert_eq!(playing_track(&now).unwrap()["status"], "playing");
         assert!(playing_track(&json!({"payload": {"playing_now": true, "listens": []}})).is_none());
+    }
+
+    #[test]
+    fn spotify_presence_uses_a_search_until_the_recording_is_identified() {
+        let mut metadata = json!({
+            "track_name":"A Thousand Years", "artist_name":"Christina Perri",
+            "additional_info":{"music_service_name":"Spotify"}
+        });
+        assert_eq!(
+            track_url(&metadata).unwrap(),
+            "https://open.spotify.com/search/A%20Thousand%20Years%20Christina%20Perri"
+        );
+        metadata["mbid_mapping"] = json!({"url_rels":[
+            {"url":"https://tidal.com/track/123"}, {"url":"https://open.spotify.com/track/abc"}
+        ]});
+        assert_eq!(
+            track_url(&metadata).unwrap(),
+            "https://open.spotify.com/track/abc"
+        );
     }
 
     #[test]

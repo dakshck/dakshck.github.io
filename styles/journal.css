@@ -34,7 +34,24 @@ html[data-motion=full] .text-generate { animation:brand-expand .38s ease-out; }
 .calendar-tooltip[data-side=below]::after { top:-4px; transform:translateX(-50%) rotate(225deg); }
 .heat-key { display:inline-flex; align-items:center; gap:3px; }.heat-key i { width:8px; height:8px; }
 .byte-capacity { background:transparent; color:inherit; font:inherit; }
-.byte-trace { display:block; margin-top:15px; padding-top:12px; border-top:1px solid var(--border); font:.7rem/1.8 var(--font-mono); overflow-wrap:anywhere; }
+.byte-bloom {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 15px 0 0;
+  border-top: 1px solid var(--personal-line);
+  color: var(--personal);
+}
+.byte-bloom svg { flex: none; transform-origin: 40% 98%; }
+.byte-bloom .stem { stroke: #77947f; stroke-width: 1.6; }
+.byte-bloom .leaves { fill: #77947f; }
+.byte-bloom ellipse { fill: #aa90cc; }
+.byte-bloom g:nth-child(odd) ellipse { fill: #9475b8; }
+.byte-trace { font: .7rem/1.8 var(--font-mono); overflow-wrap: anywhere; }
+html[data-motion=full] .byte-bloom svg { animation: sprout .75s cubic-bezier(.22,.85,.32,1); }
+html[data-motion=full] .byte-trace { animation: brand-expand .45s .3s both; }
+@keyframes sprout { from { opacity: 0; transform: scale(.3) rotate(-14deg); } }
 .personal-section { background:var(--surface); border-color:var(--border); }
 .game-card { border-color:var(--border); }
 .game-card:hover { border-color:var(--personal-line); }

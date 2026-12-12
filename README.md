@@ -25,6 +25,7 @@ Open your project’s Environment Variables and add these values for Production.
 | Variable | Value | Purpose |
 | --- | --- | --- |
 | `LISTENBRAINZ_USERNAME` | `dakshck` | Public listening account. Also the default when unset. |
+| `SCROBBLER_WEBHOOK_SECRET` | Optional 64-character random hex string | Enables direct playback events for faster pauses and resumes. |
 | `GITHUB_TOKEN` | Optional fine-grained GitHub token | Live contribution calendar. Store as a secret. |
 | `SITE_URL` | `https://dakshck.vercel.app` | Stable production origin for canonical URLs and the sitemap. |
 
@@ -36,9 +37,18 @@ Open your project’s Environment Variables and add these values for Production.
 4. Set `LISTENBRAINZ_USERNAME=dakshck` in Vercel and deploy.
 5. Check `/api/spotify` on your deployed domain. This existing address now serves ListenBrainz data and is retained for compatibility.
 
-The card refreshes automatically every 10 seconds while visible, checks immediately when you return to the tab, and pauses polling while hidden. Successful responses have a five-second Vercel CDN cache. It shows Now playing and a visualizer while ListenBrainz reports a current track. Once that clears, it shows Last listened from the account’s saved history. Pausing can take time to appear because Web Scrobbler and ListenBrainz control the presence updates.
+While the card is visible it subscribes to ListenBrainz events, rechecks playback every two seconds, and checks again when you return. The normal API has a one-second CDN cache. A new event triggers a fresh check. Refreshes leave the existing card in place. When the playing record clears, the latest saved song appears as **Last played**. [ListenBrainz expires presence based on track duration](https://listenbrainz.readthedocs.io/en/latest/developers/architecture.html), so a pause can otherwise take until the end of the track to appear.
 
-Tracks display even without a Spotify link. The card uses MusicBrainz links and cover artwork when ListenBrainz provides matching metadata. Reduced-motion preferences stop the visualizer animation.
+The card prefers supplied cover art and uses Apple’s public catalog to match missing artwork by artist and release or song title. If no match is available it displays a vinyl record. A missing Spotify track URL opens a song search. Reduced motion stops the visualizer and record animation.
+
+### Optional direct pause and resume events
+
+1. Generate a dedicated random value locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep it private. Never reuse an account token.
+2. Add it as `SCROBBLER_WEBHOOK_SECRET` in the Vercel project’s **Production** environment, mark it sensitive and redeploy. Only an enabled flag reaches the browser.
+3. Open Web Scrobbler’s options in Helium. Under **Accounts → Webhook**, add an application named `dakshck` with the URL `https://dakshck.vercel.app/api/playback/?key=YOUR_RANDOM_VALUE`. Replace the placeholder locally. Keep the trailing slash before the question mark. Treat the full URL as a password. Keep ListenBrainz connected for history.
+4. Play, pause and resume a track. With the card visible, the page checks the latest event about every 1.2 seconds. The public `/api/playback/` returns the latest song while cached, 204 while idle, or 404 if the integration is disabled. Never include the key in a browser test URL.
+
+The [Web Scrobbler webhook](https://github.com/web-scrobbler/web-scrobbler/wiki/Webhook-API) sends song data to your project, including tracks paused before they enter history. Only the current song’s display fields and timing are cached in [Vercel Runtime Cache](https://vercel.com/docs/runtime-cache). Closing a tab without a pause event can still leave the presence active until expiry. To disconnect, remove the webhook in the extension and the variable in Vercel, then redeploy.
 
 | API state | Meaning |
 | --- | --- |
@@ -60,17 +70,16 @@ After deployment, `/api/contributions` returns `source: GitHub` for live data or
 
 1. Set `SITE_URL=https://dakshck.vercel.app` in Vercel Production and deploy.
 2. In Google Search Console, sign in with `dakshck12@gmail.com`. Add a URL-prefix property for `https://dakshck.vercel.app/`.
-3. Choose HTML tag verification. Copy Google’s complete `<meta name="google-site-verification" ...>` tag. In `rust/prerender.rs`, find the HTML template beginning `<!doctype html>`. Insert the tag inside its `<head>`, after `<meta charset="utf-8">`.
-4. Commit and push the change. Wait for Vercel’s production deployment to be Ready. View the live homepage’s source and confirm the verification tag is present. Return to Search Console and click Verify. Keep the tag in the source for future verification. [Google verification guide](https://support.google.com/webmasters/answer/9008080)
-5. Open Sitemaps and submit `sitemap.xml`. Confirm it resolves to `https://dakshck.vercel.app/sitemap.xml` and the submission reaches Success.
-6. Inspect `https://dakshck.vercel.app/` using URL Inspection. Run Test Live URL and confirm it can be indexed, then Request Indexing. Repeat for `/about/` and `/projects/`. [Google indexing guide](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl)
-7. In Bing Webmaster Tools, import the verified property from Google Search Console. Confirm the sitemap was imported and use URL Inspection on the homepage. [Bing import guide](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)
+3. The Google verification tag is already in the HTML generated by `rust/prerender.rs`. Keep it there. If verification is pending, select HTML tag and click Verify. [Google verification guide](https://support.google.com/webmasters/answer/9008080)
+4. Open Sitemaps and submit `sitemap.xml`. Confirm it resolves to `https://dakshck.vercel.app/sitemap.xml` and the submission reaches Success.
+5. Inspect `https://dakshck.vercel.app/` using URL Inspection. Run Test Live URL and confirm it can be indexed, then Request Indexing. Repeat for `/about/` and `/projects/`. [Google indexing guide](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl)
+6. In Bing Webmaster Tools, import the verified property from Google Search Console. Confirm the sitemap was imported and use URL Inspection on the homepage. [Bing import guide](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)
 
-For name searches, edit the home title in `content/routes.json` to `Daksh Chordiya (dakshck) — C, Linux & Projects`. The visible homepage already includes the full name. Use accurate descriptions and keep your name and portfolio URL consistent on your public profiles. Search Console’s Performance report shows impressions, clicks and average position for the query `daksh chordiya` once enough data is available. Search engines determine indexing and rankings.
+The generated pages include full-name titles, canonical links, profile and website structured data and project breadcrumbs. Use accurate descriptions and keep your name and portfolio URL consistent on your public profiles. Search Console’s Performance report shows impressions, clicks and average position for the query `daksh chordiya` once enough data is available. Search engines determine indexing and rankings.
 
 ## Content and checks
 
 - Edit page content in `content/pages/`, metadata in `content/routes.json`, and shared navigation and footer in `content/`. The Markdown frontmatter format is in `content/notes/README.md`.
-- Theme, reduced-motion preferences and original ambient audio use browser APIs. Audio starts on request and continues across internal route changes. Listening activity updates independently.
-- Run `cargo fmt --check`, `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings`, `cargo clippy --target wasm32-unknown-unknown --bin journal -- -D warnings`, `cargo test --all-targets` and `npm run build`.
+- Theme, reduced-motion preferences and the original electric piano loop **After Rain** use browser APIs. Audio starts on request and continues across internal route changes. Listening activity updates independently.
+- Run `cargo fmt --check`, `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings`, `cargo clippy --target wasm32-unknown-unknown --bin journal -- -D warnings`, `cargo test --all-targets`, `node scripts/check-playback.mjs` and `npm run build`.
 - Static checks verify internal links and assets, prerendered content, the simulator default, contribution placement and public bundles.

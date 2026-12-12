@@ -9,28 +9,75 @@ use web_sys::{Event, HtmlElement};
 fn ByteExplorer() -> impl IntoView {
     let value = RwSignal::new(INITIAL_BYTE);
     let exposed = RwSignal::new(false);
-    let taps = RwSignal::new(0u8);
-    let bits=(0..8).rev().map(move|bit|{
-  let weight=1u8<<bit;
-  view!{<div class="bit-column"><button type="button" class="bit" aria-label=format!("Bit {bit}, value {weight}") aria-pressed=move||(value.get()&weight!=0).to_string() on:click=move|_|value.update(|n|*n^=weight)>{move||u8::from(value.get()&weight!=0)}</button><span class="bit-weight" aria-hidden="true">{weight}</span></div>}
- }).collect_view();
+    let step = RwSignal::new(0usize);
+    let reset_secret = move || {
+        step.set(0);
+        exposed.set(false);
+    };
+    let bits = (0..8)
+        .rev()
+        .map(move |bit| {
+            let weight = 1u8 << bit;
+            let toggle = move |_| {
+                const SEQUENCE: [u8; 4] = [8, 4, 4, 8];
+                let index = step.get_untracked();
+                let matched = (index > 0 || value.get_untracked() == INITIAL_BYTE)
+                    && weight == SEQUENCE[index];
+                value.update(|n| *n ^= weight);
+                let complete = matched && index + 1 == SEQUENCE.len();
+                exposed.set(complete);
+                step.set(if matched && !complete { index + 1 } else { 0 });
+            };
+            view! {
+                <div class="bit-column">
+                    <button type="button" class="bit"
+                        aria-label=format!("Bit {bit}, value {weight}")
+                        aria-pressed=move || (value.get() & weight != 0).to_string()
+                        on:click=toggle>
+                        {move || u8::from(value.get() & weight != 0)}
+                    </button>
+                    <span class="bit-weight">{weight}</span>
+                </div>
+            }
+        })
+        .collect_view();
     let apply = move |s: String| {
+        reset_secret();
         if let Ok(n) = s.parse::<i32>() {
             value.set(n.clamp(0, 255) as u8)
         }
     };
     view! {<section class="byte-explorer" aria-labelledby="byte-heading"><div class="byte-heading-row"><div><span class="eyebrow">"A little experiment"</span><h2 id="byte-heading">"Eight bits. One byte."</h2></div>
-    <button class="icon-button" aria-label="Reset byte to 12" title="Reset to 12" on:click=move|_|{value.set(INITIAL_BYTE);taps.set(0);exposed.set(false)}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 4v5h5M3 9a9 9 0 1 1 0 6"/></svg></button></div>
+    <button class="icon-button" aria-label="Reset byte to 12" title="Reset to 12" on:click=move|_|{value.set(INITIAL_BYTE);reset_secret()}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 4v5h5M3 9a9 9 0 1 1 0 6"/></svg></button></div>
     <p class="byte-intro">"Small switches. A whole language underneath. Flip a bit to see it."</p>
     <div class="bit-grid" role="group" aria-label="Eight bits, most significant first">{bits}</div>
     <div class="byte-readouts"><div class="byte-readout"><label for="byte-decimal">"Decimal"</label><div class="decimal-stepper"><input id="byte-decimal" type="number" min="0" max="255" inputmode="numeric" aria-label="Decimal byte value" prop:value=move||value.get().to_string() on:input=move|ev|apply(event_target_value(&ev)) on:change=move|ev|{let el=event_target::<web_sys::HtmlInputElement>(&ev);el.set_value(&value.get_untracked().to_string());}/>
-    <div class="decimal-arrows"><button aria-label="Increase decimal value" disabled=move||value.get()==255 on:click=move|_|value.update(|n|*n=n.saturating_add(1))><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="m4 10 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
-    <button aria-label="Decrease decimal value" disabled=move||value.get()==0 on:click=move|_|value.update(|n|*n=n.saturating_sub(1))><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div></div></div>
+    <div class="decimal-arrows"><button aria-label="Increase decimal value" disabled=move||value.get()==255 on:click=move|_|{reset_secret();value.update(|n|*n=n.saturating_add(1))}><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="m4 10 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+    <button aria-label="Decrease decimal value" disabled=move||value.get()==0 on:click=move|_|{reset_secret();value.update(|n|*n=n.saturating_sub(1))}><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div></div></div>
     <div class="byte-readout"><span>"Hexadecimal"</span><output>{move||describe(value.get()).0}</output></div>
     <div class="byte-readout"><span>"ASCII"</span><output class="ascii-word">{move||describe(value.get()).1}</output></div></div>
     <div class="byte-range"><span>"0"</span><input aria-label="Unsigned byte slider" type="range" min="0" max="255" prop:value=move||value.get().to_string() on:input=move|ev|apply(event_target_value(&ev)) /><span>"255"</span></div>
-    <div class="byte-bottom"><p class="byte-equation" aria-live="polite">{move||describe(value.get()).2}</p><button class="byte-capacity" on:click=move|_|{taps.update(|n|*n=(*n+1)%3);if taps.get_untracked()==0{exposed.update(|v|*v = !*v)}}>"256 possible values"</button></div>
-    <Show when=move||exposed.get()><code class="byte-trace">"01001001 00100111 01110110 01100101 00100000 01100001 01101100 01110111 01100001 01111001 01110011 00100000 01101100 01101001 01101011 01100101 01100100 00100000 01111001 01101111 01110101 00100000 01101010 01100001 01100111 01100111 01110101"</code></Show></section>}
+    <div class="byte-bottom"><p class="byte-equation" aria-live="polite">{move||describe(value.get()).2}</p><span class="byte-capacity">"256 possible values"</span></div>
+    <Show when=move || exposed.get()>
+        <div class="byte-bloom" role="status" data-nosnippet="">
+            <svg aria-hidden="true" viewBox="0 0 58 92" width="48" height="78" fill="none" stroke-linecap="round">
+                <path class="stem" d="M22 89Q32 47 32 10M24 80Q19 55 9 36M25 79Q34 55 49 32"/>
+                <path class="leaves" d="M25 78Q9 72 6 57Q18 62 25 78M26 72Q46 58 49 52Q45 66 26 72M28 56Q23 48 24 39Q30 45 28 56"/>
+                {[(32, 7, 6), (8, 32, -23), (51, 27, 27)].into_iter().map(|(x,y,angle)| view!{
+                    <g transform=format!("translate({x} {y}) rotate({angle})")>
+                        <ellipse cx="0" cy="1" rx="2.4" ry="4.8"/>
+                        {(0..5).map(|i|view!{
+                            <g transform=format!("translate(0 {})", 6+i*5)>
+                                <ellipse cx="-2.5" rx="2.25" ry="4.4" transform="rotate(-32 -2.5 0)"/>
+                                <ellipse cx="2.5" rx="2.25" ry="4.4" transform="rotate(32 2.5 0)"/>
+                            </g>
+                        }).collect_view()}
+                    </g>
+                }).collect_view()}
+            </svg>
+            <code class="byte-trace">"01001001 00100111 01110110 01100101 00100000 01100001 01101100 01110111 01100001 01111001 01110011 00100000 01101100 01101001 01101011 01100101 01100100 00100000 01111001 01101111 01110101 00100000 01101010 01100001 01100111 01100111 01110101"</code>
+        </div>
+    </Show></section>}
 }
 
 #[component]

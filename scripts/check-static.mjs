@@ -8,8 +8,30 @@ for (const rel of files.filter(f=>f.endsWith('.html'))) {
  const route='/'+rel.replaceAll('\\','/').replace(/index\.html$/,'')
  pages.set(route,new JSDOM(await readFile(path.join('dist',rel),'utf8')).window.document)
 }
+const base = new URL(pages.get('/').querySelector('link[rel=canonical]').href).origin
+const sitemap = new JSDOM(await readFile('dist/sitemap.xml','utf8'),{contentType:'text/xml'}).window.document
+const locations = [...sitemap.querySelectorAll('loc')].map(el=>el.textContent)
+assert.deepEqual(locations.sort(),[...pages.keys()].filter(route=>route!='/404.html').map(route=>base+route).sort())
+assert.ok((await readFile('dist/robots.txt','utf8')).includes('Sitemap: '+base+'/sitemap.xml'))
 let checked=0
 for (const [route,doc] of pages) {
+ const canonical=doc.querySelector('link[rel=canonical]')
+ const schema=doc.querySelector('script[type="application/ld+json"]')
+ if (route==='/404.html') {
+   assert.ok(!canonical && !schema)
+   assert.ok(doc.querySelector('meta[name=robots][content=noindex]'))
+ } else {
+   assert.equal(canonical?.href,base+route)
+   assert.equal(doc.querySelector('meta[property="og:url"]')?.content,base+route)
+   const graph=JSON.parse(schema.textContent)['@graph']
+   const person=graph.find(item=>item['@type']==='Person')
+   const page=graph.find(item=>item.url===base+route && item.author)
+   assert.equal(person.name,'Daksh Chordiya')
+   assert.equal(page.author['@id'],person['@id'])
+   assert.equal(page.name,doc.title)
+   if (route==='/about/') assert.equal(page['@type'],'ProfilePage')
+   if(process.env.VERCEL_ENV==='production')assert.ok(!doc.querySelector('meta[name=robots][content=noindex]'))
+ }
  assert.equal(doc.querySelectorAll('h1').length,1,route)
  assert.ok(doc.querySelector('main').textContent.trim().length>75,route)
  assert.ok(doc.querySelector('meta[name=description]')?.content)
@@ -26,6 +48,10 @@ for (const [route,doc] of pages) {
  }
 }
 const home=pages.get('/')
+assert.ok(home.title.startsWith('Daksh Chordiya'))
+assert.ok(home.querySelector('meta[name=google-site-verification]')?.content)
+assert.ok(['on','off'].includes(home.querySelector('#spotify-app')?.dataset.webhook))
+assert.ok(!home.querySelector('.byte-bloom'))
 assert.equal(home.querySelector('#byte-decimal').value,'12')
 assert.ok(home.querySelector('.source-note').compareDocumentPosition(home.querySelector('#calendar-app'))&4)
 assert.ok(home.querySelector('#calendar-app').compareDocumentPosition(home.querySelector('#byte-app'))&4)
@@ -35,7 +61,9 @@ assert.equal(home.querySelector('link[rel=icon]').getAttribute('href'),'/favicon
 assert.ok(files.some(f=>f.endsWith('.wasm')))
 for (const file of files.filter(f=>/\.(?:html|js|wasm|css|json|txt)$/.test(f))){
  const bytes=await readFile(path.join('dist',file))
- for(const forbidden of ['SPOTIFY_CLIENT_SECRET','SPOTIFY_REFRESH_TOKEN','GITHUB_TOKEN','VITE_','github_pat_']) assert.ok(!bytes.includes(forbidden),file+' contains '+forbidden)
+ for(const forbidden of ['SPOTIFY_CLIENT_SECRET','SPOTIFY_REFRESH_TOKEN','GITHUB_TOKEN','SCROBBLER_WEBHOOK_SECRET','VITE_','github_pat_']) assert.ok(!bytes.includes(forbidden),file+' contains '+forbidden)
+ const secret=process.env.SCROBBLER_WEBHOOK_SECRET
+ if(secret?.length>=32)assert.ok(!bytes.includes(secret),file+' leaked webhook credentials')
 }
 console.log(pages.size+' prerendered pages, '+checked+' internal references, calendar, initial byte, favicon, footer and public bundle checks passed.')
 

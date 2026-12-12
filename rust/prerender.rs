@@ -1,6 +1,7 @@
 use dakshck::{Calendar, calendar, escape};
 use pulldown_cmark::{Parser, html};
 use serde::Deserialize;
+use serde_json::json;
 use std::{
     env,
     error::Error,
@@ -80,6 +81,59 @@ fn notes() -> Result<Vec<(Route, String)>> {
     notes.sort_by(|a, b| b.0.cmp(&a.0));
     Ok(notes.into_iter().map(|(_, r, b)| (r, b)).collect())
 }
+fn structured_data(base: &str, page: &Route) -> String {
+    let home = format!("{base}/");
+    let url = format!("{base}{}", page.route);
+    let author = format!("{home}#daksh");
+    let site = format!("{home}#website");
+    let mut current = json!({
+        "@type": match page.route.as_str() {
+            "/about/" => "ProfilePage",
+            "/projects/" | "/notes/" => "CollectionPage",
+            _ => "WebPage",
+        },
+        "@id": format!("{url}#page"), "url": url,
+        "name": page.title, "description": page.description,
+        "isPartOf": {"@id": site}, "author": {"@id": author},
+        "inLanguage": "en"
+    });
+    if matches!(page.route.as_str(), "/" | "/about/") {
+        current["mainEntity"] = json!({"@id": author});
+    }
+    if page.route.starts_with("/projects/") && page.route != "/projects/" {
+        current["breadcrumb"] = json!({
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": home},
+                {"@type": "ListItem", "position": 2, "name": "Projects", "item": format!("{home}projects/")},
+                {"@type": "ListItem", "position": 3, "name": page.title.split(" — ").next(), "item": url}
+            ]
+        });
+    }
+    let graph = json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite", "@id": site, "url": home, "name": "dakshck",
+                "alternateName": "Daksh Chordiya", "publisher": {"@id": author}
+            },
+            {
+                "@type": "Person", "@id": author, "url": home,
+                "name": "Daksh Chordiya", "alternateName": "dakshck",
+                "image": format!("{home}images/daksh.webp"),
+                "sameAs": [
+                    "https://github.com/dakshck", "https://x.com/dakshck_/",
+                    "https://www.instagram.com/daksh.ck/"
+                ]
+            },
+            current
+        ]
+    });
+    // Note titles can contain HTML. Never allow them to end the script tag.
+    let payload = graph.to_string().replace('<', "\\u003c");
+    format!(r#"<script type="application/ld+json">{payload}</script>"#)
+}
+
 fn main() -> Result<()> {
     let routes: Vec<Route> = serde_json::from_str(&read("content/routes.json")?)?;
     let cal: Calendar = serde_json::from_str(&read("content/calendar.json")?)?;
@@ -111,14 +165,22 @@ fn main() -> Result<()> {
                 .ok()
                 .map(|s| format!("https://{s}"))
         })
-        .or_else(|| env::var("VERCEL_URL").ok().map(|s| format!("https://{s}")));
-    let origin = origin.as_deref().map(|s| s.trim_end_matches('/'));
-    if origin.is_some_and(|s| !s.starts_with("https://") && !s.starts_with("http://localhost")) {
+        .unwrap_or_else(|| "https://dakshck.vercel.app".into());
+    let base = origin.trim_end_matches('/');
+    let parsed = reqwest::Url::parse(base)?;
+    if parsed.origin().ascii_serialization() != base
+        || !(parsed.scheme() == "https" || parsed.host_str() == Some("localhost"))
+    {
         return Err("SITE_URL must be an absolute HTTPS origin".into());
     }
+    let preview = env::var("VERCEL_ENV").as_deref() == Ok("preview");
     let mut pages = Vec::new();
+    let listener = env::var("LISTENBRAINZ_USERNAME").unwrap_or_else(|_| "dakshck".into());
+    let webhook = env::var("SCROBBLER_WEBHOOK_SECRET").is_ok_and(|key| key.len() >= 32);
     for r in routes {
         let body = read(format!("content/pages/{}.html", r.slug))?
+            .replace("{{LISTENER}}", &escape(&listener))
+            .replace("{{WEBHOOK}}", if webhook { "on" } else { "off" })
             .replace("{{CALENDAR}}", &calendar::render(&cal, "Snapshot"));
         pages.push((r, body));
     }
@@ -154,21 +216,25 @@ fn main() -> Result<()> {
     for (r, body) in pages {
         let title = escape(&r.title);
         let desc = escape(&r.description);
-        let mut seo = String::new();
-        let image = escape(&format!("{}/og.png", origin.unwrap_or("")));
-        if r.slug == "404" {
-            seo.push_str("<meta name=\"robots\" content=\"noindex\">")
-        } else if let Some(base) = origin {
+        let image = escape(&format!("{base}/og.png"));
+        let mut seo = String::from(
+            r#"<meta name="author" content="Daksh Chordiya"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Daksh Chordiya — personal engineering journal"><meta name="twitter:creator" content="@dakshck_">"#,
+        );
+        if r.route == "/404.html" || preview {
+            seo.push_str(r#"<meta name="robots" content="noindex">"#);
+        }
+        if r.route != "/404.html" {
             let url = escape(&format!("{base}{}", r.route));
-            seo = format!(
+            seo.push_str(&format!(
                 "<link rel=\"canonical\" href=\"{url}\"><meta property=\"og:url\" content=\"{url}\">"
-            );
+            ));
+            seo.push_str(&structured_data(base, &r));
             urls.push_str(&format!("<url><loc>{url}</loc></url>"));
         }
         let doc = format!(
             r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="google-site-verification" content="LohhIEjWXoEt7nNOQsuGL_YeGWqrR8lu5AYvR7jGack" /><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><meta name="description" content="{desc}"><meta property="og:type" content="website"><meta property="og:site_name" content="dakshck"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{image}"><meta name="twitter:card" content="summary_large_image">{seo}<link rel="icon" type="image/png" sizes="463x463" href="/favicon.png"><link rel="stylesheet" href="/site.css"><script src="/preferences.js"></script><script type="module" src="/shell.js"></script>{bootstrap}</head><body><a class="skip-link" href="#main">Skip to content</a>{header}<div class="site-shell"><main id="main" tabindex="-1">{body}</main>{footer}</div>{music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>"##
         );
-        let target = if r.slug == "404" {
+        let target = if r.route == "/404.html" {
             PathBuf::from("dist/404.html")
         } else {
             Path::new("dist")
@@ -177,16 +243,13 @@ fn main() -> Result<()> {
         };
         put(target, &doc)?;
     }
-    let mut robots = "User-agent: *\nAllow: /\nDisallow: /api/\n".to_string();
-    if let Some(base) = origin {
-        put(
-            "dist/sitemap.xml",
-            &format!(
-                r#"<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>"#
-            ),
-        )?;
-        robots.push_str(&format!("Sitemap: {base}/sitemap.xml\n"));
-    }
+    put(
+        "dist/sitemap.xml",
+        &format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>"#
+        ),
+    )?;
+    let robots = format!("User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n");
     put("dist/robots.txt", &robots)?;
     Ok(())
 }
