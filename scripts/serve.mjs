@@ -1,5 +1,5 @@
 import http from 'node:http'
-import {handle} from '../api/content.js'
+import {handle} from '../integration/content.mjs'
 import {storage} from '../integration/store.mjs'
 import {createClient} from '@libsql/client'
 // Opt in to a disposable local database. Preview never writes to the hosted store.

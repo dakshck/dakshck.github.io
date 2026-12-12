@@ -48,9 +48,9 @@ fn ByteExplorer() -> impl IntoView {
             value.set(n.clamp(0, 255) as u8)
         }
     };
-    view! {<section class="byte-explorer" aria-labelledby="byte-heading"><div class="byte-heading-row"><div><span class="eyebrow">"A little experiment"</span><h2 id="byte-heading">"Eight bits. One byte."</h2></div>
+    view! {<section class="byte-explorer" aria-labelledby="byte-heading"><div class="byte-heading-row"><div><span class="eyebrow">"8-bit register"</span><h2 id="byte-heading">"Eight bits. One byte."</h2></div>
     <button class="icon-button" aria-label="Reset byte to 12" data-tip="Reset to 12" on:click=move|_|{value.set(INITIAL_BYTE);reset_secret()}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 4v5h5M3 9a9 9 0 1 1 0 6"/></svg></button></div>
-    <p class="byte-intro">"Small switches. A whole language underneath. Flip a bit to see it."</p>
+    <p class="byte-intro">"Flip a bit to see how its place value changes the byte."</p>
     <div class="bit-grid" role="group" aria-label="Eight bits, most significant first">{bits}</div>
     <div class="byte-readouts"><div class="byte-readout"><label for="byte-decimal">"Decimal"</label><div class="decimal-stepper"><input id="byte-decimal" type="number" min="0" max="255" inputmode="numeric" aria-label="Decimal byte value" prop:value=move||value.get().to_string() on:input=move|ev|apply(event_target_value(&ev)) on:change=move|ev|{let el=event_target::<web_sys::HtmlInputElement>(&ev);el.set_value(&value.get_untracked().to_string());}/>
     <div class="decimal-arrows"><button aria-label="Increase decimal value" data-tip="Increase by one" disabled=move||value.get()==255 on:click=move|_|{reset_secret();value.update(|n|*n=n.saturating_add(1))}><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="m4 10 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>

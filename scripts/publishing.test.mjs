@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {createClient} from '@libsql/client'
-import {handle} from '../api/content.js'
+import {handle} from '../integration/content.mjs'
 import {storage} from '../integration/store.mjs'
 import {parseMedium,render,digest} from '../integration/writing.mjs'
 
@@ -160,4 +160,17 @@ test('Medium rechecks the feed, shares concurrent requests and retains posts dur
   assert.equal((await medium())[0].title,'New title')
   state='outage'
   assert.equal((await medium())[0].title,'New title')
+})
+
+test('pasted Markdown from Medium renders block structure and leaves metadata out of previews',()=>{
+  const body='<p>— -<br />title: Test<br /> — -</p><p># Testing</p><p>Some **bold** text.</p>'+
+    '<p>## Values</p><p>| a | b |<br />| : — — | — -: |<br />| 1 | 2 |</p>'+
+    '<p>\x60\x60\x60c<br />#include &lt;stdio.h&gt;<br />\x60\x60\x60</p>'
+  const [story]=parseMedium('<rss><channel><item><title>Test</title><link>https://dakshck.medium.com/test-1234abcd5678</link>'+
+    '<pubDate>11 Dec 2026 00:00:00 GMT</pubDate><content:encoded><![CDATA['+body+']]></content:encoded></item></channel></rss>')
+  assert.equal(story.excerpt,'Some bold text.')
+  assert.match(story.body,/<h2>Values<\/h2>/)
+  assert.match(story.body,/<table>/)
+  assert.match(story.body,/<code class="language-c">#include &lt;stdio.h&gt;/)
+  assert.doesNotMatch(story.body,/title: Test/)
 })

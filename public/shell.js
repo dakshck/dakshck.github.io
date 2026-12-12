@@ -76,7 +76,7 @@ document.addEventListener('visibilitychange', refreshRepositories)
 
 function currentPage(){
   const main=$('#main')
-  if ($('#reads-list,#project-results,#projects .project-list')) {
+  if ($('#reads-list,#project-results,#projects .project-list,#my-setup')) {
     import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
   }
   stopPresence?.()
@@ -146,7 +146,7 @@ async function copyEmail(button) {
   catch {message='Copy unavailable. dakshck@proton.me'}
   status.textContent=message
   if (button) {
-    const original = button.innerHTML;button.textContent=message
+    const original = button.innerHTML;button.textContent=button.closest('.about-contact')?(message.startsWith('Email')?'✓':'!'):message
     setTimeout(()=>{button.innerHTML=original},1450)
   }
 }
@@ -227,7 +227,7 @@ dialog.innerHTML = `
 document.body.append(dialog)
 const field=$('input',dialog), results=$('.command-results',dialog)
 const sections=[
- ['Pages', [['Home','/'],['Projects','/projects/'],['Repositories','/projects/repos/'],['Learning journey','/learning/'],['Reads','/reads/'],['About Daksh','/about/']]],
+ ['Pages', [['Home','/'],['Projects','/projects/'],['Repositories','/projects/repos/'],['Learning journey','/learning/'],['Reads','/reads/'],['About Daksh','/about/'],['My setup · software and gear','/personal/']]],
  ['On this site', [['Say hello','/#contact'],['Selected projects','/#projects'],['GitHub activity','/#github'],['Contributions & Snake','/#calendar-title'],['Off the clock · games and music','/#off-clock']]],
  ['Projects', [['Taskman · C','/projects/taskman/'],['Filepeek · C','/projects/filepeek/'],['Glint Studio · Web','/projects/glint-studio/'],['Portfolio source','https://github.com/dakshck/dakshck.github.io'],['GitHub profile','https://github.com/dakshck']]],
  ['Actions', [['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']]]

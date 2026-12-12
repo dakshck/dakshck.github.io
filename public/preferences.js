@@ -4,7 +4,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const read = key => { try { return localStorage.getItem('dakshck-' + key) } catch { return null } }
   let theme = read('theme') || 'system'
-  let motion = read('motion') || (read('reduced-motion') === 'true' ? 'reduced' : 'system')
+  let motion = read('motion') || (read('reduced-motion') === 'true' ? 'reduced' : 'full')
   function apply() {
     root.dataset.theme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme
     root.dataset.motion = motion === 'system' ? (reduce.matches ? 'reduced' : 'full') : motion

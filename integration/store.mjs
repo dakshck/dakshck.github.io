@@ -8,11 +8,8 @@ const lifetime = 8 * 3600
 const sessionName = '__Host-dakshck'
 const cookie = token => sessionName+'='+token+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(token?lifetime:0)
 const metadata = 'slug,kind,title,excerpt,minutes,category,published,updated'
-export const defaultSetup = {
-  software:'Helium\nBrave\nGyotaku\nHandy\nWSL\nVS Code',
-  gear:'HP Pavilion Gaming 15\nIntel Core i5-9300H · GTX 1050 · 8 GB RAM',
-  updated:0
-}
+import defaultSetup from '../content/setup.json' with {type:'json'}
+export {defaultSetup}
 
 function lines(text) {
   if (typeof text!=='string' || text.length>3000) throw new Problem(400,'Keep each list under 3,000 characters.')

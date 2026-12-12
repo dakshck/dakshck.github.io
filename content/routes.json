@@ -36,6 +36,12 @@
     "description": "Meet Daksh Chordiya, also known as dakshck. I’m based in Pune, India, and explore how software works through C, Linux and small programming projects."
   },
   {
+    "route": "/personal/",
+    "slug": "personal",
+    "title": "My setup — Daksh Chordiya",
+    "description": "The HP Pavilion laptop and everyday software I use in Pune, from WSL and VS Code to the browsers on my desk."
+  },
+  {
     "route": "/projects/taskman/",
     "slug": "projects-taskman",
     "title": "Taskman — Terminal Task Manager in C by Daksh Chordiya",

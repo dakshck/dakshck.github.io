@@ -19,7 +19,8 @@
 }
 .personal-section .personal-row:last-child,
 .personal-section #my-setup > div:last-child { border-bottom:0; padding-bottom:0; }
-.personal-section:has(#my-setup[hidden]) .personal-row { border-bottom:0; padding-bottom:0; }
+#my-setup { --label-width:clamp(88px,15vw,132px); border-top:1px solid var(--border); }
+.setup-back { margin-top:22px; }
 .personal-section .section-heading { margin-bottom:20px; }
 .personal-section .section-heading h2 { display:flex; align-items:center; gap:11px; }
 .personal-section .section-heading h2::before { content:''; display:block; width:7px; height:7px; background:var(--personal); border-radius:50%; }
@@ -33,11 +34,12 @@
 .game-info a:hover { color:var(--personal); }
 .game-info p { color:var(--muted-foreground); font-size:.78rem; margin-top:2px; }
 #my-setup ul { line-height:1.6; font-size:.9rem; overflow-wrap:anywhere; }
-#my-setup .setup-software ul { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 22px; }
-#my-setup .setup-gear li + li { color:var(--muted-foreground); font-size:.78rem; margin-top:2px; }
+#my-setup .setup-software ul { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+#my-setup .setup-gear li + li { margin-top:12px; }
+#my-setup small { display:block; color:var(--muted-foreground); font-size:.77rem; }
 @media(max-width:620px) {
   .personal-row,#my-setup > div { grid-template-columns:1fr; gap:9px; padding-block:15px; }
-  #my-setup .setup-software ul { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:12px; }
+  #my-setup .setup-software ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px; }
 }
 @media(max-width:470px) {
   .game-shelf { grid-template-columns:1fr; gap:10px; }

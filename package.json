@@ -13,10 +13,13 @@
     "check:static": "node scripts/check-static.mjs",
     "test": "cargo test --all-targets && npm run test:publishing",
     "test:publishing": "node --test scripts/publishing.test.mjs",
-    "spotify:authorize": "node scripts/spotify-authorize.mjs"
+    "spotify:authorize": "node scripts/spotify-authorize.mjs",
+    "postinstall": "npm run build:content",
+    "build:content": "esbuild integration/content.mjs --bundle --platform=node --format=cjs --target=node22 --outfile=.build/content.cjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
     "jsdom": "^29.0.0",
     "tailwindcss": "4.3.5"
   },

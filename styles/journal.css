@@ -123,8 +123,14 @@ dialog.command-dialog {
  .hero-links { flex-basis:100%; margin-left:0; text-align:right; }
 }
 
-.about-contact-links { align-items:flex-start; }
-.about-contact-links .primary-contact > .text-link { min-height:43px; }
+.about-contact { margin-top:40px; padding-top:26px; border-top:1px solid var(--border); }
+.about-contact h2 { font-size:1.35rem; }
+.about-contact .about-contact-links { display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; gap:2px 8px; margin-top:10px; }
+.about-contact .text-link { display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:0; }
+.about-contact .contact-discord { margin-left:12px; }
+.about-contact .copy-wrap button { display:grid; place-items:center; width:32px; height:32px; min-height:0; padding:0; border:0; color:var(--muted-foreground); background:transparent; }
+.about-contact .copy-wrap button:hover { color:var(--foreground); }
+@media(max-width:420px) { .about-contact .contact-discord { width:100%; margin-left:0; } }
 
 
 

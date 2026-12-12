@@ -5,6 +5,7 @@
   "buildCommand": "bash scripts/vercel-build.sh",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "functions": { "api/content.js": { "includeFiles": "content/*.html" } },
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/:path*/index.html", "destination": "/:path*/", "permanent": true }

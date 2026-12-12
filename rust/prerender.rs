@@ -202,12 +202,31 @@ fn main() -> Result<()> {
         };
         format!(r#"<circle cx="42" cy="42" r="40" transform="rotate({angle} 42 42)"{stroke}></circle>"#)
     }).collect::<String>();
+    let setup: serde_json::Value = serde_json::from_str(&read("content/setup.json")?)?;
+    let mut setup_html = String::new();
+    for key in ["gear", "software"] {
+        if let Some(lines) = setup[key].as_str() {
+            let items = lines
+                .lines()
+                .map(|line| match line.split_once(" · ") {
+                    Some((name, detail)) => {
+                        format!("<li>{}<small>{}</small></li>", escape(name), escape(detail))
+                    }
+                    None => format!("<li>{}</li>", escape(line)),
+                })
+                .collect::<String>();
+            setup_html.push_str(&format!(
+                r#"<div class="setup-{key}"><dt>{key}</dt><dd><ul>{items}</ul></dd></div>"#
+            ));
+        }
+    }
     for r in routes {
         let body = read(format!("content/pages/{}.html", r.slug))?
             .replace(
                 "{{REPOSITORIES}}",
                 &repositories::render(&repos, r.route == "/projects/repos/", false),
             )
+            .replace("{{SETUP}}", &setup_html)
             .replace("{{RING}}", &ring)
             .replace("{{HOURS}}", &hours)
             .replace("{{LISTENER}}", &escape(&listener))

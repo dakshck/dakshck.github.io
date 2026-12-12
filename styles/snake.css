@@ -63,7 +63,9 @@ html[data-motion=full] .snake-board[data-phase=ready] .snake-head {
   #snake-stage:not([data-phase=playing]) .snake-pad { display:none; }
 }
 
-.snake-controls output, .snake-toggle, .snake-action { text-transform:uppercase; letter-spacing:.045em; }
+.snake-controls output { font-variant-numeric:tabular-nums; }
+.snake-toggle, .snake-action { text-transform:lowercase; text-decoration:underline; text-decoration-color:var(--input); text-underline-offset:4px; }
+.snake-toggle:hover, .snake-action:hover { text-decoration-color:currentColor; }
 .snake-board:focus-visible { outline:none; }
 #snake-stage:is([data-phase=lost],[data-phase=won]) .snake-hint { clip-path:inset(50%); position:absolute; width:1px; height:1px; overflow:hidden; }
 @media(max-width:360px){.snake-controls .snake-hint{font-size:.58rem;}}

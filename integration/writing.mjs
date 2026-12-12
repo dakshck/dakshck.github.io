@@ -27,6 +27,39 @@ export function render(body) {
 
 // Keep the same semantic tags as the site's Markdown renderer. Medium sends HTML
 // and may include tracking pixels, embeds, and editor-specific attributes.
+// Medium's editor can wrap a pasted Markdown document in paragraphs and turn
+// its ASCII separators into typographic dashes. Native rich-text posts stay HTML.
+function pastedMarkdown(html) {
+  if (/<(?:h[2-6]|pre|blockquote|table|ul|ol|figure|img)\b/i.test(html)) return null
+  const paragraphs=[...html.matchAll(/<p>([\s\S]*?)<\/p>/gi)]
+  const source=paragraphs.map(([,p])=>p
+    .replace(/<br\s*\/?>/gi,'\n')
+    .replace(/<a href="([^"]*)">([^<]*)<\/a>/gi,(_,href,label)=>href===label?label:'['+label+']('+href+')')
+    .replace(/<\/?(?:strong|b)>/gi,'**').replace(/<\/?(?:em|i)>/gi,'*')
+    .replace(/<\/?code>/gi,String.fromCharCode(96)).replace(/<[^>]+>/g,'')
+    .replace(/&(?:#\d+|#x[\da-f]+|\w+);/gi,entity=>md.utils.unescapeAll(entity))
+    .replaceAll('\u00a0',' ')).join('\n\n')
+  const divider=/^\s*(?:(?:—|–|-)\s*){2,}\s*$/
+  const lines=source.split('\n')
+  const end=lines.findIndex((line,i)=>i>1 && divider.test(line))
+  const hasHeader=divider.test(lines[0] || '') && /^[\w-]+:\s/m.test(lines.slice(1,end).join('\n')) && end>1
+  if (!hasHeader && (source.match(/^#{1,6} +\S/gm)||[]).length<2) return null
+  let fence=''
+  const normalized=lines.slice(hasHeader?end+1:0).map(line=>{
+    const marker=/^\s*(~{3,}|\x60{3,})/.exec(line)?.[1]
+    if (marker && !fence) { fence=marker; return line }
+    if (fence) {
+      if (marker?.startsWith(fence) && line.trim()===marker) fence=''
+      return line
+    }
+    if (divider.test(line) && /[—–]/.test(line)) return '---'
+    if (/^\s*\|(?:\s*:?[\s—–-]+:?\s*\|)+\s*$/.test(line))
+      return line.split('|').map(cell=>cell.replace(/\s/g,'').replace(/[—–-]+/g,'---')).join('|')
+    return line.replace(/^(\s+)— /,'$1 - ')
+  })
+  return render(normalized.join('\n').trim())
+}
+
 function mediumBody(html) {
   const clean=sanitizeHtml(html.replaceAll('\u200a—\u200a',' — '),{
     allowedTags:['p','h2','h3','h4','h5','h6','strong','b','em','i','u','s','del','sup','sub',
@@ -44,7 +77,7 @@ function mediumBody(html) {
       !/^https:\/\/(?:cdn-images-\d+\.medium\.com|miro\.medium\.com)\//i.test(frame.attribs.src||'')
   })
   // Medium uses breaks for newlines in code blocks.
-  return clean.replace(/<pre>([\s\S]*?)<\/pre>/g,(_,code)=>'<pre><code>'+code.replace(/<br\s*\/?>/g,'\n')+'</code></pre>')
+  return pastedMarkdown(clean) ?? clean.replace(/<pre>([\s\S]*?)<\/pre>/g,(_,code)=>'<pre><code>'+code.replace(/<br\s*\/?>/g,'\n')+'</code></pre>')
 }
 
 export function parseMedium(xml) {
@@ -71,10 +104,13 @@ export function parseMedium(xml) {
 }
 // Each visit checks the public feed. Reuse parsed posts when Medium confirms
 // its feed is unchanged. Keep a last successful copy for upstream outages.
-const feedCacheKey='dakshck-medium-rss-v1'
-const backup=process.env.VERCEL==='1'?getCache():null
+const feedCacheKey='dakshck-medium-rss-v2'
+function runtimeCache() {
+  try { return process.env.VERCEL==='1'?getCache():null } catch { return null }
+}
 let cached, pending
 async function fetchMedium() {
+  const backup=runtimeCache()
   for (const url of ['https://dakshck.medium.com/feed','https://medium.com/feed/@dakshck']) {
     try {
       const headers={Accept:'application/rss+xml, application/xml','Cache-Control':'no-cache'}

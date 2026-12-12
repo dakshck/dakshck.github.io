@@ -10,7 +10,7 @@ for (const rel of files.filter(f=>f.endsWith('.html'))) {
  assert.notEqual(route,'/admin/')
  assert.equal(doc.querySelector('body [title]'),null,'Native hover label in '+route)
  assert.doesNotMatch(doc.body.textContent,/\bstudent\b/i)
- if (route==='/') assert.ok(doc.getElementById('my-setup'))
+ if (route==='/personal/') assert.match(doc.getElementById('my-setup').textContent,/HP Pavilion Gaming 15/)
  if(route==='/write/') {
   assert.match(doc.querySelector('meta[name=robots]').content,/noindex/)
   assert.ok(doc.getElementById('sign-in'))
@@ -104,7 +104,7 @@ assert.equal(home.querySelectorAll('.local-links a').length,2)
 assert.ok([...home.querySelectorAll('.desktop-nav a')].every(a=>a.textContent===a.textContent.toLowerCase()))
 assert.ok(home.querySelector('#snake-stage[hidden] .snake-credit a[href="https://xevrion.dev/"]'))
 for(const route of ['/', '/about/']) {
- const handle=pages.get(route).querySelector('.primary-contact a[href^="mailto:"] + .contact-discord')
+ const handle=pages.get(route).querySelector('.contact-discord')
  assert.equal(handle?.textContent,'dakshck')
  assert.equal(handle?.getAttribute('aria-label'),'dakshck on Discord')
 }

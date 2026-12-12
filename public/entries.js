@@ -43,11 +43,16 @@ async function loadSetup(container) {
   if (!response.ok || !container.isConnected) return
   const data=await response.json()
   const groups=[]
-  for (const key of ['software','gear']) {
+  for (const key of ['gear','software']) {
     if (!data[key]) continue
     const group=node('div','setup-'+key)
     const list=node('ul')
-    for (const item of data[key].split('\n')) list.append(node('li','',item))
+    for (const line of data[key].split('\n')) {
+      const [name,...detail]=line.split(' · ')
+      const item=node('li','',name)
+      if (detail.length) item.append(node('small','',detail.join(' · ')))
+      list.append(item)
+    }
     const details=node('dd')
     details.append(list)
     group.append(node('dt','',key),details)
