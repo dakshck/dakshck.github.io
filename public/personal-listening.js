@@ -1,23 +1,5 @@
-import {lookup} from './presence.js'
-
 const formatTime=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
-const normalize=value=>(value||'').normalize('NFKC').trim().toLowerCase()
-const recordKey=track=>JSON.stringify([track.title,track.artist,track.album,track.url])
-
-async function playerFor(track) {
-  const id=/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([\da-zA-Z]{22})(?:[/?#]|$)/.exec(track.url||'')?.[1]
-  if (id) return {src:'https://open.spotify.com/embed/track/'+id,provider:'Spotify'}
-  // Scrobbles can carry just an artist and a title. Match a recording before embedding it.
-  const songs=(await lookup(track.artist,track.title,'song'))
-    .filter(song=>normalize(song.trackName)===normalize(track.title))
-  const match=songs.find(song=>normalize(song.collectionName)===normalize(track.album)) || (songs.length===1?songs[0]:null)
-  if (!match?.trackViewUrl) return
-  const url=new URL(match.trackViewUrl)
-  if (url.origin!=='https://music.apple.com' || !/^\/\w{2}\/(album|song)\//.test(url.pathname)) return
-  url.hostname='embed.music.apple.com'
-  url.searchParams.delete('uo')
-  return {src:url.href,provider:'Apple Music'}
-}
+const spotifyTrack=/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([\da-zA-Z]{22})(?:[/?#]|$)/
 
 async function fetchHistory(listener) {
   try {
@@ -43,40 +25,30 @@ export function setupListening(section) {
   const history=section.querySelector('.listen-history')
   const list=history.querySelector('ol')
   let latest=[],visible=false,disposed=false,loading=false,nextHistory=0
-  let activeKey='',retryPlayer=0
+  let embeddedId
   function currentTrack() {
     const cover=card.querySelector('.presence-cover')
     if (!cover) return latest[0]
     return {...cover.dataset,url:card.querySelector('.presence-open')?.href}
   }
-  async function updatePlayer() {
-    const track=currentTrack()
+  function updatePlayer() {
     if (disposed || !visible || document.hidden) return
-    if (!track) {
-      activeKey=''
+    const track=currentTrack()
+    const id=spotifyTrack.exec(track?.url || '')?.[1]
+    if (id===embeddedId) return
+    embeddedId=id
+    if (!id) {
       player.hidden=true
       player.replaceChildren()
       return
     }
-    const key=recordKey(track)
-    if (key===activeKey && Date.now()<retryPlayer) return
-    if (key!==activeKey) {
-      player.hidden=true
-      player.replaceChildren()
-    }
-    activeKey=key
-    retryPlayer=Infinity
-    let match
-    try {match=await playerFor(track)} catch { /* The source link stays available. */ }
-    if (disposed || key!==activeKey) return
-    if (!match) { retryPlayer=Date.now()+120000; return }
     const frame=document.createElement('iframe')
-    frame.src=match.src
-    frame.title=track.title+' by '+track.artist+' on '+match.provider
+    frame.src='https://open.spotify.com/embed/track/'+id
+    frame.title=track.title+' by '+track.artist+' on Spotify'
     frame.loading='lazy'
     frame.allow='encrypted-media; fullscreen; picture-in-picture'
     frame.referrerPolicy='strict-origin-when-cross-origin'
-    frame.height=match.provider==='Spotify'?'152':'175'
+    frame.height='152'
     player.replaceChildren(frame)
     player.hidden=false
   }
@@ -107,7 +79,7 @@ export function setupListening(section) {
   } catch {}
   async function refresh() {
     if (!visible || disposed || document.hidden) return
-    void updatePlayer()
+    updatePlayer()
     if (loading || Date.now()<nextHistory) return
     loading=true
     nextHistory=Date.now()+60000
@@ -116,7 +88,7 @@ export function setupListening(section) {
       if (disposed) return
       showHistory(items)
       try { sessionStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),items})) } catch {}
-      void updatePlayer()
+      updatePlayer()
     } catch { nextHistory=Date.now()+15000 }
     finally {loading=false}
   }

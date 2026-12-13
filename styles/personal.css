@@ -83,7 +83,17 @@ footer.site-footer { padding-bottom:90px; }
 .listen-history span,.listen-history time { color:var(--muted-foreground); }
 .listen-history time { font:.67rem/1.6 var(--font-mono); }
 .game-library { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
-.game-library img { display:block; width:100%; height:auto; aspect-ratio:460/215; object-fit:cover; border-radius:4px; background:var(--surface); }
+.game-cover { display:block; position:relative; isolation:isolate; overflow:hidden; border-radius:4px; background:var(--surface); }
+.game-cover img { display:block; width:100%; height:auto; aspect-ratio:460/215; object-fit:cover; filter:saturate(.68); }
+.game-cover::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:repeating-conic-gradient(#252321 0 25%, #f6f1e8 0 50%) 0 0 / 3px 3px;
+  mix-blend-mode:soft-light;
+  opacity:.32;
+}
 .game-library h3 { margin:10px 0 4px; font-size:1rem; line-height:1.4; }
 .game-library h3 span { color:var(--muted-foreground); font-size:.7em; }
 .game-library a:hover h3 { text-decoration:underline; text-underline-offset:3px; }
