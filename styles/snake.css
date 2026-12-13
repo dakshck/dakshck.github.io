@@ -9,8 +9,8 @@
   color: var(--muted-foreground);
 }
 .snake-toggle, .snake-action { padding: 5px 8px; border-radius:0; }
-.snake-toggle { margin: -3px -5px -3px 0; gap: 6px; }
-.snake-action { color:var(--foreground); padding-right:0; }
+.snake-actions { display:flex; align-items:center; gap:8px; margin-right:-8px; }
+.snake-action { color:var(--foreground); }
 .snake-toggle, .snake-toggle:hover, .snake-action, .snake-action:hover { background:transparent; border:0; }
 .snake-toggle:hover, .snake-action:hover { color:var(--foreground); text-decoration:underline; text-underline-offset:4px; }
 .snake-pad button:active { background:var(--subtle); }
@@ -18,7 +18,9 @@
 .playing-snake .calendar-scroll { overflow:hidden; }
 .playing-snake .heat-cell { pointer-events:none; outline:0; transform:none; }
 .playing-snake .calendar-days { position:relative; }
-#snake-stage { margin-top:10px; border-top:1px solid var(--border); padding-top:6px; }
+.playing-snake .calendar-caption, .playing-snake .calendar-foot { display:none; }
+.playing-snake .calendar-layout { margin-top:16px; }
+#snake-stage { margin-top:12px; }
 .snake-board {
   position:absolute;
   right:2px;
@@ -48,18 +50,15 @@ html[data-motion=full] .snake-board[data-phase=ready] .snake-head {
 /* Cover collected numbers only while the game layer is mounted. */
 .snake-board .collected { background:var(--heat-0); border-radius:2px; }
 .snake-board .fruit.fallback { background:var(--personal); }
-.snake-controls { margin-top:4px; }
-.snake-hint { flex:1; text-align:center; }
+.snake-controls { justify-content:flex-start; flex-wrap:wrap; column-gap:14px; }
+.snake-hint:empty { display:none; }
 .snake-pad { display:none; }
 @media(pointer:coarse),(max-width:600px) {
   .snake-pad { display:flex; gap:3px; }
   .snake-pad button { width:40px; height:40px; font-size:1.1rem; color:var(--foreground); }
-  .snake-controls { display:flex; flex-wrap:wrap; }
-  .snake-controls output { margin-right:auto; }
   .snake-hint { font-size:.65rem; }
-  .snake-action { text-align:right; }
   .snake-pad { width:100%; order:1; justify-content:center; gap:12px; }
-  .snake-action { min-height:40px; }
+  .snake-actions button { min-height:40px; }
   #snake-stage:not([data-phase=playing]) .snake-pad { display:none; }
 }
 
@@ -82,13 +81,10 @@ html[data-motion=full] .snake-board[data-phase=ready] .snake-head {
 @media(max-width:760px) { .pixel-message { gap:2px; } }
 .pixel-message.stacked { width:min(100%,171px); margin-inline:auto; gap:1px; }
 
-.playing-snake .calendar-hint { display:none; }
-.snake-credit { font-size:.6rem; color:var(--muted-foreground); }
+.snake-credit { margin-inline-start:auto; font-size:.6rem; color:var(--muted-foreground); }
 .snake-credit a { color:var(--primary); }
 .snake-credit a:hover { color:var(--foreground); text-decoration:underline; text-underline-offset:3px; }
 
-.snake-action::before { content:''; display:inline-block; width:7px; height:8px; margin-right:7px; background:currentColor; clip-path:polygon(0 0,100% 50%,0 100%); }
-[data-phase=playing] .snake-action::before { clip-path:polygon(0 0,33% 0,33% 100%,67% 100%,67% 0,100% 0,100% 100%,0 100%); }
 .snake-board[data-phase=ready] .snake-head { z-index:1; }
-#snake-stage[data-phase=ready] output { color:var(--personal); }
+#snake-stage[data-phase=ready] output { display:none; }
 @media(max-width:400px){.snake-credit {font-size:.58rem;}}

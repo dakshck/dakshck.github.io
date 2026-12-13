@@ -41,12 +41,13 @@ export function setupSnake() {
   if (!toggle) return
   const calendar = document.querySelector('#calendar-app')
   const stage = document.querySelector('#snake-stage')
-  const credit = stage.querySelector('.snake-credit')
+  const heading = document.querySelector('#calendar-title')
+  const calendarTitle = heading.textContent
   const board = stage.querySelector('.snake-board')
   const keys = stage.querySelector('.snake-pad')
   const score = stage.querySelector('output')
   const hint = stage.querySelector('.snake-hint')
-  const action = stage.querySelector('.snake-action')
+  const action = document.querySelector('.snake-action')
   const controller = new AbortController()
   const on = (el, event, fn) => el.addEventListener(event, fn, {signal:controller.signal})
   let game, cells, timer, state, touch, trail = [], best = 0
@@ -56,11 +57,11 @@ export function setupSnake() {
   function updateState(value) {
     state = value
     clearTimeout(timer)
-    action.textContent = {ready:'Start', playing:'Pause', paused:'Resume', lost:'Try again', won:'Play again'}[value]
+    action.textContent = {ready:'start', playing:'pause', paused:'resume', lost:'try again', won:'play again'}[value]
     const touchControls = matchMedia('(pointer:coarse),(max-width:600px)').matches
     hint.textContent = {
       ready:touchControls?'Swipe to steer':'Arrow keys or WASD to steer',
-      playing:touchControls?'':'1 contribution = 1 XP',
+      playing:'',
       paused:'Paused', lost:'Game over', won:'Board cleared'
     }[value]
     stage.dataset.phase = state
@@ -102,7 +103,6 @@ export function setupSnake() {
     const columns = Math.floor((inner + gap) / (cell + gap))
     if (board.parentElement!==grid) {
       grid.append(board)
-      calendar.querySelector('.calendar-foot').prepend(credit)
     }
     return columns
   }
@@ -158,11 +158,13 @@ export function setupSnake() {
     game?.free()
     game = null
     stage.hidden = true
-    stage.append(board,credit)
+    stage.append(board)
+    action.hidden = true
+    heading.textContent = calendarTitle
     calendar.classList.remove('playing-snake')
     calendar.querySelector('.calendar-scroll').scrollLeft = 0
     toggle.setAttribute('aria-pressed','false')
-    toggle.querySelector('span').textContent = 'Snake'
+    toggle.querySelector('span').textContent = 'snake'
   }
   function ready() {
     if (window.wasmBindings?.CalendarSnake) toggle.hidden = false
@@ -175,7 +177,9 @@ export function setupSnake() {
     calendar.querySelector('.calendar-tooltip').hidden=true
     stage.hidden = false
     toggle.setAttribute('aria-pressed','true')
-    toggle.querySelector('span').textContent = 'Exit'
+    toggle.querySelector('span').textContent = 'exit'
+    action.hidden = false
+    heading.textContent = 'Contribution snake'
     reset()
     board.focus({preventScroll:true})
   })
@@ -210,7 +214,7 @@ export function setupSnake() {
   on(board,'pointercancel',()=>{touch=null})
   on(window,'blur',pause)
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
-  on(document,'focusin',e=>{ if(!stage.contains(e.target) && e.target!==board)pause() })
+  on(document,'focusin',e=>{ if(!stage.contains(e.target) && e.target!==board && e.target!==action && e.target!==toggle)pause() })
   const observer = new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)pause()})
   observer.observe(calendar)
   on(calendar,'calendar-ready',()=>{

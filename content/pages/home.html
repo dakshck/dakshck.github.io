@@ -75,14 +75,13 @@
 </figure>
 </div>
 <section class="contribution" aria-labelledby="calendar-title"><div class="contribution-heading"><h3 id="calendar-title">GitHub contributions</h3>
-<button class="snake-toggle" type="button" aria-pressed="false" aria-controls="snake-stage" hidden><span>Snake</span></button></div>
+<div class="snake-actions"><button class="snake-action" type="button" hidden>start</button><button class="snake-toggle" type="button" aria-pressed="false" aria-controls="snake-stage" hidden><span>snake</span></button></div></div>
 <div id="calendar-app">{{CALENDAR}}</div>
 <div id="snake-stage" hidden>
-  <span class="snake-credit">inspired by <a href="https://xevrion.dev/" target="_blank" rel="noopener noreferrer" aria-label="Xevrion’s contribution graph game">xevrion</a></span>
-  <div class="snake-board" tabindex="0" role="application" aria-label="Contribution Snake. Move with arrow keys, WASD or swipe. Space pauses. Escape exits."></div>
+  <div class="snake-board" tabindex="0" role="application" aria-label="Contribution snake. Each contribution is worth one XP. Steer with arrow keys, WASD or swipe. Space pauses. Escape exits."></div>
   <div class="snake-controls"><output>XP 0</output><span class="snake-hint" role="status"></span>
+    <span class="snake-credit">inspired by <a href="https://xevrion.dev/" target="_blank" rel="noopener noreferrer" aria-label="Xevrion’s contribution graph game">xevrion</a></span>
     <div class="snake-pad"><button data-dir="2" aria-label="Left">←</button><button data-dir="3" aria-label="Up">↑</button><button data-dir="1" aria-label="Down">↓</button><button data-dir="0" aria-label="Right">→</button></div>
-    <button class="snake-action">Start</button>
   </div>
 </div>
 </section>
