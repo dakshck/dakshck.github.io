@@ -45,18 +45,28 @@ async function loadSetup(container) {
   const groups=[]
   for (const key of ['gear','software']) {
     if (!data[key]) continue
-    const group=node('div','setup-'+key)
-    const list=node('ul')
+    let label=key
+    let list
     for (const line of data[key].split('\n')) {
+      if (key==='software' && line.startsWith('# ') && line.slice(2).trim()) {
+        label=line.slice(2).trim()
+        list=null
+        continue
+      }
+      if (!line.trim()) continue
+      if (!list) {
+        const group=node('div','setup-'+key)
+        const details=node('dd')
+        list=node('ul')
+        details.append(list)
+        group.append(node('dt','',label),details)
+        groups.push(group)
+      }
       const [name,...detail]=line.split(' · ')
       const item=node('li','',name)
       if (detail.length) item.append(node('small','',detail.join(' · ')))
       list.append(item)
     }
-    const details=node('dd')
-    details.append(list)
-    group.append(node('dt','',key),details)
-    groups.push(group)
   }
   container.replaceChildren(...groups)
   container.hidden=!groups.length

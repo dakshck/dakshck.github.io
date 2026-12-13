@@ -206,18 +206,34 @@ fn main() -> Result<()> {
     let mut setup_html = String::new();
     for key in ["gear", "software"] {
         if let Some(lines) = setup[key].as_str() {
-            let items = lines
-                .lines()
-                .map(|line| match line.split_once(" · ") {
+            let mut groups = Vec::new();
+            let mut label = key;
+            let mut items = String::new();
+            for line in lines.lines().filter(|line| !line.trim().is_empty()) {
+                if key == "software"
+                    && let Some(heading) = line
+                        .strip_prefix("# ")
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                {
+                    groups.push((label, std::mem::take(&mut items)));
+                    label = heading;
+                    continue;
+                }
+                items.push_str(&match line.split_once(" · ") {
                     Some((name, detail)) => {
                         format!("<li>{}<small>{}</small></li>", escape(name), escape(detail))
                     }
                     None => format!("<li>{}</li>", escape(line)),
-                })
-                .collect::<String>();
-            setup_html.push_str(&format!(
-                r#"<div class="setup-{key}"><dt>{key}</dt><dd><ul>{items}</ul></dd></div>"#
-            ));
+                });
+            }
+            groups.push((label, items));
+            for (label, items) in groups.into_iter().filter(|(_, items)| !items.is_empty()) {
+                setup_html.push_str(&format!(
+                    r#"<div class="setup-{key}"><dt>{}</dt><dd><ul>{items}</ul></dd></div>"#,
+                    escape(label)
+                ));
+            }
         }
     }
     for r in routes {
