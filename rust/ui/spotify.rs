@@ -48,7 +48,7 @@ fn save_track(key: &str, song: Option<&Listening>) {
 }
 
 #[component]
-fn Track(song: Listening) -> impl IntoView {
+fn Track(song: Listening, detailed: bool) -> impl IntoView {
     let playing = song.status == "playing";
     let title = song.title.unwrap_or_default();
     let artist = song.artist.unwrap_or_default();
@@ -74,7 +74,8 @@ fn Track(song: Listening) -> impl IntoView {
     };
     let when = song.played_at.filter(|_| !playing);
     let spotify = link.starts_with("https://open.spotify.com/");
-    let open_label = if link.starts_with("https://open.spotify.com/search/") {
+    let search = link.starts_with("https://open.spotify.com/search/");
+    let open_label = if search {
         format!("Find {title} on Spotify")
     } else if spotify {
         format!("Open {title} on Spotify")
@@ -103,12 +104,21 @@ fn Track(song: Listening) -> impl IntoView {
                     {when.map(|date|view!{<time class="presence-time" datetime=date></time>})}
                 </div>
                 <strong class="presence-title">{title}</strong>
-                <p class="presence-byline">{artist}{album.map(|name|view!{<span>" · "{name}</span>})}</p>
+                {if detailed {
+                    view!{<dl class="track-facts">
+                        <div><dt>"Artist"</dt><dd>{artist}</dd></div>
+                        {album.map(|name|view!{<div><dt>"Album"</dt><dd>{name}</dd></div>})}
+                        {duration.clone().map(|length|view!{<div><dt>"Length"</dt><dd>{length}</dd></div>})}
+                    </dl>}.into_any()
+                } else {
+                    view!{<p class="presence-byline">{artist}{album.map(|name|view!{<span>" · "{name}</span>})}</p>}.into_any()
+                }}
             </div>
             <div class="presence-actions">
-                {duration.map(|length| view!{<span class="presence-duration">{length}</span>})}
+                {duration.filter(|_| !detailed).map(|length| view!{<span class="presence-duration">{length}</span>})}
                 <a class="presence-open" href=link aria-label=open_label.clone() data-tip=open_label rel="noreferrer" target="_blank">
-                    {spotify.then(||view!{
+                    {detailed.then(||view!{<span>{if search {"Find track"} else {"Open track"}}</span>})}
+                    {(spotify && !detailed).then(||view!{
                         <svg class="service-icon" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
                             <circle cx="12" cy="12" r="11"/>
                             <path fill="none" stroke="var(--background)" stroke-linecap="round" stroke-width="1.8" d="M5.2 8.8c4.3-1.3 9.4-1 13.7 1.1M6 12.3c3.8-1.1 8.1-.7 11.7 1M6.8 15.7c3.1-.8 6.6-.5 9.6.9"/>
@@ -123,6 +133,11 @@ fn Track(song: Listening) -> impl IntoView {
 
 #[component]
 pub fn Spotify() -> impl IntoView {
+    let detailed = document()
+        .query_selector(".personal-listening #spotify-app")
+        .ok()
+        .flatten()
+        .is_some();
     let webhook = document()
         .get_element_by_id("spotify-app")
         .and_then(|el| el.get_attribute("data-webhook"))
@@ -211,7 +226,7 @@ pub fn Spotify() -> impl IntoView {
     refresh(false);
     view! {
         {move || match track.get() {
-            Some(song) => view!{<Track song=song/>}.into_any(),
+            Some(song) => view!{<Track song=song detailed=detailed/>}.into_any(),
             None => view!{
                 <div class="song-layout presence-placeholder">
                     <span class="presence-disc" aria-hidden="true"></span>

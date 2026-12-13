@@ -38,8 +38,8 @@
   {
     "route": "/personal/",
     "slug": "personal",
-    "title": "My setup — Daksh Chordiya",
-    "description": "The HP Pavilion laptop and everyday software I use in Pune, from WSL and VS Code to the browsers on my desk."
+    "title": "Personal — Daksh Chordiya",
+    "description": "My desk setup, the software I use, games I’ve finished, and what I’m listening to in Pune."
   },
   {
     "route": "/projects/taskman/",

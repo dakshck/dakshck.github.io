@@ -1,7 +1,29 @@
 <div class="page-intro">
   <div class="page-kicker"><a href="/">dakshck</a><span>/ personal</span></div>
-  <h1>My setup.</h1>
-  <p>The laptop on my desk and the software I keep coming back to.</p>
+  <h1>Off the clock.</h1>
+  <p>What’s on my desk, in my headphones, and in my game library.</p>
 </div>
 <dl id="my-setup">{{SETUP}}</dl>
-<a class="text-link setup-back" href="/#off-clock">Games and listening <span aria-hidden="true">→</span></a>
+<section class="personal-listening personal-chapter" aria-labelledby="listening-title">
+  <h2 id="listening-title">Listening</h2>
+  <div class="listening-card" id="spotify-app" role="region" aria-label="Listening activity" data-listener="{{LISTENER}}" data-webhook="{{WEBHOOK}}" data-nosnippet>
+    <div class="song-layout presence-placeholder" aria-hidden="true"><span class="presence-disc"></span><span class="presence-lines"></span></div>
+  </div>
+  <div class="track-player" hidden></div>
+  <div class="listen-history" hidden><h3>Recent listens</h3><ol></ol></div>
+</section>
+<section class="personal-games personal-chapter" aria-labelledby="finished-title">
+  <h2 id="finished-title">Games I’ve finished</h2>
+  <div class="game-library">
+    <a href="https://www.rockstargames.com/reddeadredemption2/">
+      <img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/header.jpg" width="460" height="215" alt="" loading="lazy" decoding="async">
+      <h3>Red Dead Redemption 2 <span aria-hidden="true">↗</span></h3>
+      <p>Rockstar Games · Action-adventure</p><p>Arthur Morgan and the Van der Linde gang on the American frontier.</p>
+    </a>
+    <a href="https://www.rockstargames.com/gta-v">
+      <img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/271590/header.jpg" width="460" height="215" alt="" loading="lazy" decoding="async">
+      <h3>Grand Theft Auto V <span aria-hidden="true">↗</span></h3>
+      <p>Rockstar North · Action-adventure</p><p>Michael, Franklin, and Trevor pull off heists across Los Santos and Blaine County.</p>
+    </a>
+  </div>
+</section>

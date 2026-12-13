@@ -18,13 +18,14 @@ function updateTime(host) {
   if (minutes >= 1440) label = Math.floor(minutes / 1440) + 'd ago'
   else if (minutes >= 60) label = Math.floor(minutes / 60) + 'h ago'
   else if (minutes) label = minutes + 'm ago'
+  if (host.closest('.personal-listening')) label=dateFormat.format(date)
   if (time.textContent !== label) {
     time.dataset.tip = dateFormat.format(date)
     time.textContent = label
   }
 }
 
-async function lookup(artist, name, entity) {
+export async function lookup(artist, name, entity) {
   const params = new URLSearchParams({
     term: artist + ' ' + name, entity, limit: '12'
   })

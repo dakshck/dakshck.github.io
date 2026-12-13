@@ -84,6 +84,8 @@ function currentPage(){
   stopSnake?.()
   stopSnake=stopHero=stopPresence=null
   if ($('#calendar-app')) import('/snake.js').then(m=>{if (main.isConnected) stopSnake=m.setupSnake()})
+  const listening=main.querySelector('.personal-listening')
+  if (listening) import('/personal-listening.js').then(m=>{if (listening.isConnected) m.setupListening(listening)})
   if ($('.introduction')) import('/hero.js').then(m=>{if (main.isConnected) stopHero=m.setupHero()})
   const presence=$('#spotify-app')
   if (presence) import('/presence.js').then(m=>{if (main.isConnected) stopPresence=m.observePresence(presence)})

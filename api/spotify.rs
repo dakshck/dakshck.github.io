@@ -167,7 +167,7 @@ fn track(row: &Value, status: &str) -> Option<Value> {
     Some(song)
 }
 
-async fn load() -> Result<Value, Failure> {
+fn listener() -> Result<String, Failure> {
     let username = env::var("LISTENBRAINZ_USERNAME").unwrap_or_else(|_| "dakshck".to_owned());
 
     if username.is_empty()
@@ -178,6 +178,20 @@ async fn load() -> Result<Value, Failure> {
         return Err(Failure::Unavailable);
     }
 
+    Ok(username)
+}
+
+async fn recent_listens() -> Result<Value, Failure> {
+    let data = get(&service::client()?, &listener()?, "listens?count=5").await?;
+    let rows = data
+        .pointer("/payload/listens")
+        .and_then(Value::as_array)
+        .ok_or(Failure::Unavailable)?;
+    Ok(json!({"items":rows.iter().filter_map(|row| track(row, "recent")).collect::<Vec<_>>()}))
+}
+
+async fn load() -> Result<Value, Failure> {
+    let username = listener()?;
     let client = service::client()?;
 
     // Fetch history alongside presence so a slow response doesn't double the wait.
@@ -232,6 +246,15 @@ async fn handler(req: Request) -> Result<Response<ResponseBody>, Error> {
         return service::response(405, json!({"error": "Method not allowed"}), 0);
     }
 
+    if req.uri().query() == Some("history=1") {
+        return match recent_listens().await {
+            Ok(value) => service::response(200, value, 45),
+            Err(Failure::RateLimit(ttl)) => {
+                service::response(429, json!({"error":"rate limited"}), ttl)
+            }
+            Err(Failure::Unavailable) => service::response(503, json!({"error":"unavailable"}), 2),
+        };
+    }
     let (body, ttl) = payload().await;
 
     let fresh = req.uri().query() == Some("live=1")
@@ -245,7 +268,12 @@ async fn handler(req: Request) -> Result<Response<ResponseBody>, Error> {
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     if env::args().nth(1).as_deref() == Some("--local") {
-        println!("{}", payload().await.0);
+        let payload = if env::args().nth(2).as_deref() == Some("--history") {
+            recent_listens().await.unwrap_or(Value::Null)
+        } else {
+            payload().await.0
+        };
+        println!("{payload}");
         return Ok(());
     }
 
