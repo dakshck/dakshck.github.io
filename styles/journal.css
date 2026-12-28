@@ -4,7 +4,7 @@
 html[data-motion=full] .text-generate { animation:brand-expand .38s ease-out; }
 .section-heading h2,.contact-section h2,.about-preview h2 { font-size:clamp(1.35rem,2.8vw,1.53rem); }
 .section-intro,.page-intro > p { font-size:clamp(.925rem,1.8vw,1rem); line-height:1.68; }
-.page-intro h1 { font-size:clamp(1.7rem,3.4vw,2.2rem); }
+.page-intro h1,.reads-intro h1 { font-size:clamp(1.7rem,3.4vw,2.2rem); }
 .contribution { padding:21px 0 0; margin-top:26px; border-top:1px solid var(--border); min-width:0; }
 .contribution h3 { font-size:1.02rem; }
 .calendar-caption,.calendar-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--muted-foreground); font: .68rem/1.5 var(--font-mono); }

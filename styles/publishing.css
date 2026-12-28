@@ -8,9 +8,10 @@
 .shelf-note { margin:0 0 80px; padding:28px 0; border-block:1px solid var(--border); }
 #reads-list { margin-bottom:clamp(64px,14vh,134px); }
 .reads-intro { margin:clamp(40px,8vh,84px) 0 28px; }
-.page-intro h1,.reads-intro h1 { font:normal clamp(2.25rem,5vw,3.35rem)/1.07 Georgia,serif; letter-spacing:-.048em; }
 .reads-intro p { max-width:44ch; margin-top:12px; color:var(--muted-foreground); }
 .reads-tools input { display:block; width:100%; padding:10px 0; border:0; border-block-end:1px solid var(--input); background:transparent; border-radius:0; }
+.reads-tools input:focus-visible { outline:0; border-color:var(--foreground); box-shadow:inset 0 -1px var(--foreground); }
+@media(forced-colors:active) { .reads-tools input:focus-visible { border-block-end:2px solid Highlight; } }
 #read-topics { display:flex; flex-wrap:wrap; gap:5px 14px; margin:10px 0; }
 #read-topics button,.clear-reads { padding:5px 0; font-size:.8rem; color:var(--muted-foreground); }
 #read-topics button[aria-pressed=true],.clear-reads,.read-row:is(:hover,:focus-visible) h2 { color:var(--foreground); text-decoration:underline; text-underline-offset:.26em; }
@@ -20,7 +21,7 @@
 .read-row .read-date { grid-column:2; grid-row:1; }
 .read-row .read-copy { grid-column:1; grid-row:1; }
 .read-copy { overflow-wrap:anywhere; }
-.read-copy h2 { font:570 1.22rem/1.35 var(--font-sans); letter-spacing:-.03em; }
+.read-copy h2 { font:570 1.17rem/1.38 var(--font-sans); letter-spacing:-.027em; text-wrap:pretty; }
 .read-copy p { color:var(--muted-foreground); font-size:.92rem; line-height:1.6; margin-top:5px; }
 .read-length { display:block; margin-top:7px; }
 @media(max-width:540px) {
@@ -141,7 +142,7 @@
 .story-text .hljs-comment { color:var(--muted-foreground); }
 
 .journal-article { margin-top:clamp(38px,7vh,78px); }
-.journal-article h1 { font:normal clamp(2.1rem,5vw,3.25rem)/1.08 Georgia,serif; max-width:28ch; letter-spacing:-.045em; margin:22px 0 16px; }
+.journal-article h1 { max-width:28ch; margin:22px 0 16px; }
 .story-topics { color:var(--personal); font:.74rem/1.6 var(--font-mono); margin:0 0 12px; }
 .journal-article .story-credit { font:.73rem/1.6 var(--font-mono); gap:9px 16px; }
 .journal-article .story-credit img { width:24px; height:24px; }

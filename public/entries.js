@@ -77,15 +77,17 @@ function watchReads(reads) {
   const sources={read:[],medium:[]}
   const controls=reads.parentElement
   const search=controls.querySelector('#read-search')
+  const tools=search.closest('.reads-tools')
   const topics=controls.querySelector('#read-topics')
   const count=controls.querySelector('#read-count')
   let selected='', items=[], failed=false
   function display() {
+    tools.hidden=count.hidden=items.length===0
     const query=search.value.trim().toLowerCase()
     const visible=items.filter(item=>
       (!selected || item.tags?.includes(selected)) &&
       [item.title,item.excerpt,...(item.tags || [])].join(' ').toLowerCase().includes(query))
-    count.textContent=visible.length+' '+(visible.length===1?'article':'articles')
+    count.textContent=items.length ? visible.length+' '+(visible.length===1?'article':'articles') : ''
     if (visible.length) reads.replaceChildren(...visible.map(reading))
     else {
       const message=items.length?'No articles match your search.':failed?'Couldn’t load articles. Trying again shortly.':'No articles published yet.'
