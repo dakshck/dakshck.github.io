@@ -119,9 +119,13 @@ h3 { font-size: 1.0625rem; font-weight: 560; letter-spacing: -.015em; }
 kbd { font-size: .6875rem; font-weight: 400; }
 .theme-disc { display:block; width:16px; height:16px; }
 .theme-disc::before { content:''; display:block; width:100%; height:100%; border:1.5px solid currentColor; border-radius:50%; background:linear-gradient(90deg,currentColor 50%,transparent 50%); }
-[data-theme=light] .theme-disc::before { transform:rotate(180deg); }
+[data-theme=light] .theme-disc::before { transform:rotate(-180deg); }
+:root { --disc-ease:cubic-bezier(.22,.82,.32,1.12); }
+@supports (animation-timing-function:linear(0,1)) {
+  :root { --disc-ease:linear(0,.06 8%,.25 20%,.56 34%,.85 50%,.99 65%,1.044 78%,.994 92%,1); }
+}
 @media(prefers-reduced-motion:no-preference) {
-  html[data-motion=full] .theme-disc::before { transition:transform 520ms cubic-bezier(.4,0,.2,1); }
+  html[data-motion=full] .theme-disc::before { transition:transform 560ms var(--disc-ease); }
 }
 html.switching-theme .theme-disc { view-transition-name:theme-disc; }
 html.switching-theme *,html.switching-theme *::before,html.switching-theme *::after { transition-duration:0s !important; }
@@ -129,10 +133,10 @@ html.switching-theme::view-transition { pointer-events:none; }
 html.switching-theme::view-transition-old(root),html.switching-theme::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
 html.switching-theme::view-transition-new(root) { animation:theme-reveal 460ms cubic-bezier(.4,0,.2,1) both; }
 html.switching-theme::view-transition-old(theme-disc) { animation:none; opacity:0; }
-html.switching-theme::view-transition-new(theme-disc) { mix-blend-mode:normal; animation:theme-turn 520ms cubic-bezier(.4,0,.2,1) both; }
-html[data-theme=light] { --disc-entry-angle:-180deg; }
-@keyframes theme-turn { from { transform:rotate(var(--disc-entry-angle,180deg)); } to { transform:rotate(0deg); } }
-@keyframes theme-reveal { from { clip-path:inset(0 0 0 100%); } to { clip-path:inset(0); } }
+html.switching-theme::view-transition-new(theme-disc) { mix-blend-mode:normal; animation:theme-turn 560ms var(--disc-ease) both; }
+html[data-theme=light] { --disc-entry-angle:180deg; --theme-reveal-start:inset(0 0 0 100%); }
+@keyframes theme-turn { from { transform:rotate(var(--disc-entry-angle,-180deg)); } to { transform:rotate(0deg); } }
+@keyframes theme-reveal { from { clip-path:var(--theme-reveal-start,inset(0 100% 0 0)); } to { clip-path:inset(0); } }
 .mobile-menu-trigger { display: none; }
 .skip-link { position: fixed; left: 16px; top: -100px; z-index: 100; padding: 10px 20px; background: var(--primary); color: var(--primary-foreground); border-radius: 6px; }
 .skip-link:focus { top: 12px; }
