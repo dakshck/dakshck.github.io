@@ -84,7 +84,7 @@ assert.ok(home.querySelector('.source-note').compareDocumentPosition(home.queryS
 assert.ok(home.querySelector('#calendar-app').compareDocumentPosition(home.querySelector('#byte-app'))&4)
 assert.ok(home.querySelectorAll('.heat-cell').length>=1)
 assert.equal(home.querySelectorAll('.game-card').length,2)
-assert.equal(home.querySelector('link[rel=icon]').getAttribute('href'),'/favicon.png')
+assert.equal(new URL(home.querySelector('link[rel=icon]').href, base).pathname,'/favicon.png')
 assert.ok(files.some(f=>f.endsWith('.wasm')))
 for (const file of files.filter(f=>/\.(?:html|js|wasm|css|json|txt)$/.test(f))){
  const bytes=await readFile(path.join('dist',file))

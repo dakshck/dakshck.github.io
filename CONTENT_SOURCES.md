@@ -9,7 +9,7 @@ Reviewed 11 December 2026 against the supplied project brief, the existing portf
 | Filepeek | [Repository](https://github.com/dakshck/filepeek), inspected commit `40aaa80ca0b62690278610c3fcd780852ee248ed` | Describe regular-file metadata, stat, permission mask, timestamps, flags and exit codes. Do not imply a full stat replacement. |
 | Portfolio project | [Repository](https://github.com/dakshck/dakshck.github.io) | Source link points to the existing public repository. This rebuild is local until the owner authorizes publishing it. |
 | Activity | [GitHub public repository API](https://api.github.com/users/dakshck/repos) | Dated repository push snapshot, not a fabricated contribution heatmap or live status indicator. |
-| Avatar | [GitHub profile](https://github.com/dakshck), public avatar user ID 264600706 | Genuine profile image, resized to 240px WebP and served locally. |
+| Avatar and site icons | Manga portrait with round glasses supplied by Daksh | Local WebP profile image and face-cropped PNG icons. |
 | Taskman screenshot | [Original repository image](https://github.com/dakshck/taskman/blob/main/assets/taskman-preview.png) | Original 1090 × 699 screenshot, compressed to WebP; no fabricated demo. |
 
 `pybin` had only README/license content at review time. It appears in real repository activity but is not marketed as a finished project. Previously linked repositories that were not publicly available are not featured. No generic LinkedIn URL or invented articles are included. Markdown notes remain absent from the navigation until a real note is published.

@@ -76,6 +76,29 @@ document.addEventListener('visibilitychange', refreshRepositories)
 
 function currentPage(){
   const main=$('#main')
+  const article=main.querySelector('.journal-article')
+  if (article && !article.querySelector('.article-contents')) {
+    const headings=all('.story-text > h2',article)
+    if (headings.length>1) {
+      const contents=document.createElement('details')
+      contents.className='article-contents'
+      contents.open=matchMedia('(min-width:1160px)').matches
+      const summary=document.createElement('summary')
+      summary.textContent='In this article'
+      const list=document.createElement('ol')
+      headings.forEach((heading,index)=>{
+        if (!heading.id) heading.id='section-'+(index+1)
+        const link=document.createElement('a')
+        link.href='#'+encodeURIComponent(heading.id)
+        link.textContent=heading.textContent
+        const item=document.createElement('li')
+        item.append(link)
+        list.append(item)
+      })
+      contents.append(summary,list)
+      article.querySelector('.story-text').before(contents)
+    }
+  }
   if ($('#reads-list,#project-results,#projects .project-list,#my-setup')) {
     import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
   }
@@ -403,7 +426,6 @@ document.addEventListener('click',e=>{
  if(!el.closest('.hero-links')) closeSocial()
  if(el.closest('.mobile-menu-trigger')){showMenu(!nav.classList.contains('is-open'));return}
  if(!el.closest('.desktop-nav')) showMenu(false)
- if(el.closest('.theme-button'))return window.portfolioPreference('theme',root.dataset.theme==='dark'?'light':'dark')
  const copy=el.closest('[aria-label="Copy email address"]');if(copy)return copyEmail(copy)
  const day=el.closest('.heat-cell');if(day)return selectDay(day)
  const a=el.closest('a[href]');if(!a||a.target||a.hasAttribute('download')||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return

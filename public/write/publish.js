@@ -38,6 +38,7 @@ async function perform(fn,output=message) {
   }
 }
 function format() {
+  $('#desk-title').textContent=(current?'Edit ':'New ')+(kind.value==='read'?'article':'project')
   category.hidden=kind.value!=='project'
   body.placeholder=category.hidden?'Tell your story…':'What did you build?'
   const words=body.value.trim().match(/\S+/g)?.length || 0

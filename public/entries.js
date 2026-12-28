@@ -14,9 +14,9 @@ function reading(item) {
   const copy=node('div','read-copy')
   copy.append(node('h2','',item.title))
   if (item.excerpt) copy.append(node('p','',item.excerpt))
-  const arrow=node('span','read-arrow','→')
-  arrow.setAttribute('aria-hidden','true')
-  row.append(time,copy,node('span','read-length',item.minutes+' min read'),arrow)
+  const meta=[item.minutes+' min read',...(item.tags?.slice(0,2) || [])]
+  copy.append(node('span','read-length',meta.join(' · ')))
+  row.append(time,copy)
   return row
 }
 
@@ -27,7 +27,8 @@ function project(item,example) {
   link.href=item.href
   link.textContent=item.title
   row.querySelector('p').textContent=item.excerpt
-  row.querySelector('.project-status').textContent=item.category==='Other'?'Project':item.category
+  const status=row.querySelector('.project-status')
+  if (status) status.textContent=item.category==='Other'?'Project':item.category
   row.querySelector('.project-row-meta span').textContent=date.format(item.published)
   return row
 }
@@ -74,6 +75,49 @@ async function loadSetup(container) {
 
 function watchReads(reads) {
   const sources={read:[],medium:[]}
+  const controls=reads.parentElement
+  const search=controls.querySelector('#read-search')
+  const topics=controls.querySelector('#read-topics')
+  const count=controls.querySelector('#read-count')
+  let selected='', items=[], failed=false
+  function display() {
+    const query=search.value.trim().toLowerCase()
+    const visible=items.filter(item=>
+      (!selected || item.tags?.includes(selected)) &&
+      [item.title,item.excerpt,...(item.tags || [])].join(' ').toLowerCase().includes(query))
+    count.textContent=visible.length+' '+(visible.length===1?'article':'articles')
+    if (visible.length) reads.replaceChildren(...visible.map(reading))
+    else {
+      const message=items.length?'No articles match your search.':failed?'Couldn’t load articles. Trying again shortly.':'No articles published yet.'
+      const note=node('p','shelf-note',message)
+      if (items.length) {
+        const clear=node('button','clear-reads','Clear filters')
+        clear.onclick=()=>{search.value='';selected='';updateTopics();display();search.focus()}
+        note.append(' ',clear)
+      }
+      reads.replaceChildren(note)
+    }
+  }
+  function updateTopics() {
+    const tags=[...new Set(items.flatMap(item=>item.tags || []))].sort()
+    if (!tags.includes(selected)) selected=''
+    topics.hidden=!tags.length
+    topics.replaceChildren(...['',...tags].map(tag=>{
+      const button=node('button','',tag || 'All')
+      button.type='button'
+      button.dataset.tag=tag
+      button.setAttribute('aria-pressed',String(tag===selected))
+      return button
+    }))
+  }
+  search.addEventListener('input',display)
+  topics.addEventListener('click',event=>{
+    const button=event.target.closest('button')
+    if (!button) return
+    selected=button.dataset.tag
+    for(const chip of topics.children) chip.setAttribute('aria-pressed',String(chip===button))
+    display()
+  })
   // Only public Medium summaries are stored in this browser tab.
   const cacheKey='dakshck:reads:medium:v1'
   try {
@@ -81,7 +125,7 @@ function watchReads(reads) {
     if (Array.isArray(saved?.items) && Date.now()-saved.at<86400000) {
       sources.medium=saved.items.filter(item=>typeof item.title==='string' &&
         /^\/reads\/[a-z0-9-]+\/$/.test(item.href) && Number.isFinite(item.published))
-      if (sources.medium.length) reads.replaceChildren(...sources.medium.map(reading))
+      if (sources.medium.length) {items=sources.medium;updateTopics();display()}
     }
   } catch { /* Storage may be disabled. */ }
   let busy=false, previous, last=0
@@ -98,15 +142,13 @@ function watchReads(reads) {
     busy=false
     if (!reads.isConnected) return
     const sorted=[...sources.read,...sources.medium].sort((a,b)=>b.published-a.published)
-    const failed=result.some(r=>r.status==='rejected')
+    failed=result.some(r=>r.status==='rejected')
     const key=JSON.stringify(sorted.length?sorted:failed)
     if (key!==previous) {
       previous=key
-      if (sorted.length) reads.replaceChildren(...sorted.map(reading))
-      else {
-        const note=node('p','shelf-note',failed?'Couldn’t load posts. Trying again shortly.':'No posts here yet.')
-        reads.replaceChildren(note)
-      }
+      items=sorted
+      updateTopics()
+      display()
     }
     reads.removeAttribute('aria-busy')
   }

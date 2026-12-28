@@ -58,7 +58,7 @@ async function publicPage(url,getStore,stories) {
   const row=id
     ? (await stories()).find(item=>item.slug.endsWith('-'+id))
     : /^[a-z0-9-]{1,100}$/.test(slug) && await getStore()?.entry(kind,slug)
-  if (!row) return new Response('<!doctype html><title>Page not found</title><h1>Page not found.</h1><a href="/">Back home</a>',
+  if (!row) return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found</title><link rel="icon" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><script src="/preferences.js"></script><link rel="stylesheet" href="/site.css"><main class="site-shell"><div class="studio-bar"><a class="wordmark" href="/">dakshck</a><button class="icon-button theme-button" aria-label="Switch color theme"></button></div><h1>Page not found.</h1><a href="/reads/">Back to Reads</a></main></html>',
     {status:404,headers:{...privateHeaders,'Content-Type':'text/html; charset=utf-8'}})
   return new Response(await page(row),{headers:{
     'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',

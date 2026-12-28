@@ -5,7 +5,8 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Write · dakshck</title>
-  <link rel="icon" href="/favicon.png">
+  <link rel="icon" href="/favicon.png?v=portrait-2">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/site.css">
   <script src="/preferences.js"></script>
   <script type="module" src="/write/publish.js"></script>
@@ -16,6 +17,7 @@
     <a class="wordmark" href="/">dakshck</a>
     <span class="studio-path">/ write</span>
     <button id="logout" type="button" hidden>Sign out</button>
+    <button type="button" class="icon-button theme-button" aria-label="Switch color theme"></button>
   </div>
   <form id="sign-in" method="post" hidden>
     <h1>sign in</h1>
@@ -24,6 +26,7 @@
     <button class="ink">continue <span aria-hidden="true">→</span></button>
   </form>
   <form id="compose" method="post" hidden>
+    <h1 id="desk-title">New article</h1>
     <div class="writing-tools">
       <label><span class="sr-only">Publish as</span><select name="kind"><option value="read">Article</option><option value="project">Project</option></select></label>
       <select aria-label="Project category" name="category" hidden><option>Other</option><option>CLI &amp; systems</option><option>Web</option></select>

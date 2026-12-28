@@ -97,7 +97,8 @@ export function parseMedium(xml) {
       const body=mediumBody(String(entry['content:encoded'] || entry.description || ''))
       const {minutes,excerpt}=digest(body)
       const updated=Date.parse(entry['atom:updated']) || published
-      return [{kind:'read',title,slug,href:pathFor({kind:'read',slug}),published,updated,minutes,excerpt,medium:true,body}]
+      const tags=[...new Set([entry.category].flat().filter(tag=>typeof tag==='string').map(tag=>text(tag).trim()).filter(Boolean))].slice(0,8)
+      return [{kind:'read',title,slug,href:pathFor({kind:'read',slug}),published,updated,minutes,excerpt,tags,medium:true,body}]
     } catch { return [] }
   })
 }
@@ -159,9 +160,10 @@ export async function page(entry) {
   layout ??= Promise.all([
     readFile('content/header.html','utf8'),
     readFile('content/footer.html','utf8'),
-    readFile('content/music.html','utf8')
+    readFile('content/music.html','utf8'),
+    readFile('content/boot.html','utf8')
   ])
-  const [header,footer,music] = await layout
+  const [header,footer,music,boot] = await layout
   const home = origin()
   const url = home + pathFor(entry)
   const read = entry.kind==='read'
@@ -183,13 +185,14 @@ export async function page(entry) {
     <meta property="og:type" content="article"><meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}"><meta property="og:image" content="${escape(home)}/og.png">
     <script type="application/ld+json">${data}</script>
-    <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/site.css">
+    <link rel="icon" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/site.css">
     <script src="/preferences.js"></script><script src="/shell.js" type="module"></script>
-    </head><body><a class="skip-link" href="#main">Skip to content</a>${header}
-    <div class="site-shell"><main id="main" tabindex="-1"><article class="story">
+    </head><body>${boot}<a class="skip-link" href="#main">Skip to content</a>${header}
+    <div class="site-shell"><main id="main" tabindex="-1"><article class="story${read?' journal-article':''}">
       <a class="back-index" href="${read?'/reads/':'/projects/'}">← ${read?'Reads':'Projects'}</a>
       <h1>${title}</h1>
-      <div class="story-credit"><a href="/about/"><img src="/favicon.png" alt="" width="32" height="32">Daksh Chordiya</a>
+      ${read && entry.tags?.length ? '<p class="story-topics">'+entry.tags.map(escape).join(' · ')+'</p>' : ''}
+      <div class="story-credit"><a href="/about/"><img src="/images/daksh.webp" alt="" width="32" height="32">Daksh Chordiya</a>
         <span>${entry.medium?'Medium · ':''}${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span></div>
       <div class="story-text">${entry.medium?entry.body:render(entry.body)}</div>
     </article></main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>

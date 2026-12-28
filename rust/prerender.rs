@@ -32,6 +32,22 @@ fn put(p: impl AsRef<Path>, body: &str) -> Result<()> {
     fs::write(p, body)?;
     Ok(())
 }
+fn permission_picker() -> String {
+    let mut html = String::new();
+    for (who, default) in [("Owner", 6), ("Group", 4), ("Others", 4)] {
+        html.push_str(&format!("<label>{who}<select>"));
+        for digit in 0..8 {
+            let read = if digit & 4 != 0 { 'r' } else { '-' };
+            let write = if digit & 2 != 0 { 'w' } else { '-' };
+            let exec = if digit & 1 != 0 { 'x' } else { '-' };
+            let selected = if digit == default { " selected" } else { "" };
+            html.push_str(&format!("<option value='{digit}'{selected}>{digit} · {read}{write}{exec}</option>"));
+        }
+        html.push_str("</select></label>");
+    }
+    html
+}
+
 fn notes() -> Result<Vec<(Route, String)>> {
     let mut notes = Vec::new();
     for item in fs::read_dir("content/notes")? {
@@ -236,6 +252,7 @@ fn main() -> Result<()> {
             }
         }
     }
+    let permissions = permission_picker();
     for r in routes {
         let body = read(format!("content/pages/{}.html", r.slug))?
             .replace(
@@ -243,6 +260,7 @@ fn main() -> Result<()> {
                 &repositories::render(&repos, r.route == "/projects/repos/", false),
             )
             .replace("{{SETUP}}", &setup_html)
+            .replace("{{PERMISSIONS}}", &permissions)
             .replace("{{RING}}", &ring)
             .replace("{{HOURS}}", &hours)
             .replace("{{LISTENER}}", &escape(&listener))
@@ -297,8 +315,9 @@ fn main() -> Result<()> {
             seo.push_str(&structured_data(base, &r));
             urls.push_str(&format!("<url><loc>{url}</loc></url>"));
         }
+        let boot = include_str!("../content/boot.html");
         let doc = format!(
-            r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="google-site-verification" content="LohhIEjWXoEt7nNOQsuGL_YeGWqrR8lu5AYvR7jGack" /><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><meta name="description" content="{desc}"><meta property="og:type" content="website"><meta property="og:site_name" content="dakshck"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{image}"><meta name="twitter:card" content="summary_large_image">{seo}<link rel="icon" type="image/png" sizes="463x463" href="/favicon.png"><link rel="stylesheet" href="/site.css"><script src="/preferences.js"></script><script type="module" src="/shell.js"></script>{bootstrap}</head><body><a class="skip-link" href="#main">Skip to content</a>{header}<div class="site-shell"><main id="main" tabindex="-1">{body}</main>{footer}</div>{music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>"##
+            r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="google-site-verification" content="LohhIEjWXoEt7nNOQsuGL_YeGWqrR8lu5AYvR7jGack" /><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><meta name="description" content="{desc}"><meta property="og:type" content="website"><meta property="og:site_name" content="dakshck"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{image}"><meta name="twitter:card" content="summary_large_image">{seo}<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/site.css"><script src="/preferences.js"></script><script type="module" src="/shell.js"></script>{bootstrap}</head><body>{boot}<a class="skip-link" href="#main">Skip to content</a>{header}<div class="site-shell"><main id="main" tabindex="-1">{body}</main>{footer}</div>{music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>"##
         );
         let target = if r.route == "/404.html" {
             PathBuf::from("dist/404.html")

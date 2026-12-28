@@ -99,6 +99,9 @@ footer.site-footer { padding-bottom:90px; }
 .game-library a:hover h3 { text-decoration:underline; text-underline-offset:3px; }
 .game-library p { color:var(--muted-foreground); font-size:.85rem; line-height:1.5; }
 .game-library h3 + p { margin-bottom:5px; font:.67rem/1.5 var(--font-mono); }
+.playing-list { margin-top:20px; border-top:1px solid var(--border); }
+.playing-list li { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:.93rem; }
+.playing-list small { color:var(--muted-foreground); font:.67rem/1.5 var(--font-mono); }
 @media(max-width:540px) {
   .personal-listening .song-layout { --cover-size:66px; display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 13px; }
   .personal-listening .presence-actions { grid-column:2; justify-self:start; }
