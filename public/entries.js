@@ -20,16 +20,18 @@ function reading(item) {
   return row
 }
 
-function project(item,example) {
-  const row=example.cloneNode(true)
-  row.dataset.category=item.category
-  const link=row.querySelector('a')
+function project(item) {
+  const row=node('article','project-row')
+  const body=node('div','project-row-body'), top=node('div','project-row-top')
+  const title=node('h3'), link=node('a','',item.title)
   link.href=item.href
-  link.textContent=item.title
-  row.querySelector('p').textContent=item.excerpt
-  const status=row.querySelector('.project-status')
-  if (status) status.textContent=item.category==='Other'?'Project':item.category
-  row.querySelector('.project-row-meta span').textContent=date.format(item.published)
+  title.append(link)
+  top.append(title)
+  const meta=node('div','project-row-meta',item.category)
+  body.append(top,node('p','',item.excerpt),meta)
+  const arrow=node('span','project-open','↗')
+  arrow.setAttribute('aria-hidden','true')
+  row.append(body,arrow)
   return row
 }
 
@@ -168,19 +170,24 @@ export async function loadEntries(main) {
   if (!main.isConnected) return
   const setup=main.querySelector('#my-setup')
   if (setup) loadSetup(setup).catch(()=>{})
+  const games=main.querySelector('[data-games]')
+  if (games) Promise.all([fetchItems('games'),import('./games.js')]).then(([items,{gameShelf}])=>{
+    if (!games.isConnected) return
+    const compact=games.dataset.games==='compact'
+    const html=gameShelf(items,compact)
+    games.innerHTML=html
+    games.closest(compact?'.personal-row':'.personal-games').hidden=!html
+  }).catch(()=>{})
   const reads=main.querySelector('#reads-list')
   if (reads) return watchReads(reads)
-  const list=main.querySelector('#project-results,#projects .project-list')
+  const list=main.querySelector('#projects .project-list')
   if (!list) return
-  const rows=await fetchItems('project')
-  if (!rows.length || !main.isConnected) return
-  const count=main.querySelector('#projects .count')
-  if (count) count.textContent=String(Number(count.textContent)+rows.length)
-  const added=(count?rows.slice(0,3):rows).map(item=>project(item,list.querySelector('article')))
-  list.prepend(...added)
-  Array.from(list.children).forEach((row,i)=>{
-    if (count && i>=3) row.remove()
-    else row.querySelector('.project-row-index').textContent=String(i+1).padStart(2,'0')
-  })
-  window.dispatchEvent(new Event('projects-ready'))
+  try {
+    const rows=await fetchItems('project')
+    if (!main.isConnected) return
+    const count=main.querySelector('#projects .count')
+    count.textContent=String(rows.length)
+    count.hidden=false
+    list.replaceChildren(...rows.slice(0,2).map(project))
+  } finally { list.removeAttribute('aria-busy') }
 }

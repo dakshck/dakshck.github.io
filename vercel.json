@@ -5,8 +5,9 @@
   "buildCommand": "bash scripts/vercel-build.sh",
   "outputDirectory": "dist",
   "trailingSlash": true,
-  "functions": { "api/content.js": { "includeFiles": "content/*.html" } },
+  "functions": { "api/content.js": { "includeFiles": "{content/*.html,content/projects/*.md,.build/project-index.html}" } },
   "redirects": [
+    { "source": "/projects/notes/:slug/", "destination": "/projects/:slug/", "permanent": true },
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/:path*/index.html", "destination": "/:path*/", "permanent": true }
   ],
@@ -20,7 +21,8 @@
   "rewrites": [
     { "source": "/api/content/", "destination": "/api/content" },
     { "source": "/reads/:slug/", "destination": "/api/content?kind=read&slug=:slug" },
-    { "source": "/projects/notes/:slug/", "destination": "/api/content?kind=project&slug=:slug" },
+    { "source": "/projects/", "destination": "/api/content?kind=project-index" },
+    { "source": "/projects/:slug((?!repos(?:/|$))[a-z0-9-]+)/", "destination": "/api/content?kind=project&slug=:slug" },
     { "source": "/entries.xml", "destination": "/api/content?kind=sitemap" },
     {
       "source": "/api/repositories/",

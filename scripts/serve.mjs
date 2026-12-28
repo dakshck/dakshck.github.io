@@ -28,7 +28,9 @@ await access(path.join(root,'index.html')).catch(()=>{throw Error('Build the por
 const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url||'/','http://127.0.0.1')
-  if(/^\/(api\/content\/?|(?:reads|projects\/notes)\/[a-z0-9-]+\/?|entries\.xml)$/.test(url.pathname)){
+  const legacy=/^\/projects\/notes\/([a-z0-9-]+)\/?$/.exec(url.pathname)
+  if (legacy) {res.writeHead(308,{Location:'/projects/'+legacy[1]+'/'+url.search}).end();return}
+  if(/^\/(api\/content\/?|reads\/[a-z0-9-]+\/?|projects(?:\/(?!repos(?:\/|$))[a-z0-9-]+)?\/?|entries\.xml)$/.test(url.pathname)){
    const request=new Request('http://'+req.headers.host+url.pathname+url.search,{
     method:req.method,headers:req.headers,...(req.method==='POST'?{body:req,duplex:'half'}:{})
    })

@@ -25,19 +25,27 @@
     <label><span class="sr-only">Password</span><input placeholder="password" name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
     <button class="ink">continue <span aria-hidden="true">→</span></button>
   </form>
+  <nav id="desk-nav" aria-label="Writing desk" hidden>
+    <button type="button" data-view="library">Library</button>
+    <button type="button" data-view="compose">New entry</button>
+    <button type="button" data-view="personal">Personal</button>
+  </nav>
+  <section id="library" hidden><h1>Your writing</h1><div></div></section>
   <form id="compose" method="post" hidden>
     <h1 id="desk-title">New article</h1>
     <div class="writing-tools">
       <label><span class="sr-only">Publish as</span><select name="kind"><option value="read">Article</option><option value="project">Project</option></select></label>
       <select aria-label="Project category" name="category" hidden><option>Other</option><option>CLI &amp; systems</option><option>Web</option></select>
+      <label class="import-md">Import .md<input id="import-md" type="file" accept=".md,.markdown,text/markdown"></label>
       <button id="new-entry" type="button" hidden>New</button>
       <button class="ink" id="publish">Publish</button>
     </div>
     <textarea name="title" class="writing-title" rows="1" aria-label="Title" placeholder="Title" maxlength="140" required></textarea>
-    <textarea name="body" class="writing-body" rows="9" aria-label="Text" placeholder="Tell your story…" maxlength="60000" required></textarea>
+    <textarea name="body" class="writing-body" rows="9" aria-label="Markdown body" placeholder="Write in Markdown…" maxlength="60000" required></textarea>
     <div class="writing-foot">
       <output id="length"></output>
       <button id="withdraw" type="button" hidden>Unpublish</button>
+      <button id="delete-entry" type="button" hidden>Delete</button>
     </div>
   </form>
   <p role="status" id="message"></p>
@@ -53,7 +61,14 @@
       <output role="status"></output>
     </form>
   </details>
-  <section id="library" hidden><h2>Your writing</h2><div></div></section>
+  <details id="game-editor" hidden>
+    <summary>Games</summary>
+    <form id="games-form">
+      <div id="game-fields"></div>
+      <div class="game-tools"><button type="button" id="add-game">Add game</button><button class="ink">Save games</button></div>
+      <output role="status"></output>
+    </form>
+  </details>
 </main>
 <footer class="write-footer"><a href="/">© {{YEAR}} dakshck</a><span>Built in Rust</span></footer>
 </div>

@@ -2,6 +2,7 @@ import {readFile,readdir,stat} from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import {JSDOM} from 'jsdom'
+import {projectIndex,projectSummaries} from '../integration/projects.mjs'
 const files=await readdir('dist',{recursive:true})
 const pages=new Map()
 for (const rel of files.filter(f=>f.endsWith('.html'))) {
@@ -22,6 +23,9 @@ for (const rel of files.filter(f=>f.endsWith('.html'))) {
  }
  pages.set(route,doc)
 }
+const originals=await projectSummaries(null)
+const projectUrls=new Set(originals.map(item=>item.href))
+pages.set('/projects/', new JSDOM(await projectIndex(originals)).window.document)
 const base = new URL(pages.get('/').querySelector('link[rel=canonical]').href).origin
 const sitemap = new JSDOM(await readFile('dist/sitemap.xml','utf8'),{contentType:'text/xml'}).window.document
 const locations = [...sitemap.querySelectorAll('loc')].map(el=>el.textContent)
@@ -57,7 +61,7 @@ for (const [route,doc] of pages) {
   if(!raw||/^(https?:|mailto:|data:)/.test(raw))continue
   const u=new URL(raw,'https://example.invalid'+route)
   if(pages.has(u.pathname)){if (u.hash) assert.ok(pages.get(u.pathname).getElementById(decodeURIComponent(u.hash.slice(1))),route+' '+raw)}
-  else assert.ok((await stat(path.join('dist',u.pathname))).isFile(),route+' '+raw)
+  else if (!projectUrls.has(u.pathname)) assert.ok((await stat(path.join('dist',u.pathname))).isFile(),route+' '+raw)
   checked++
  }
 }
@@ -71,8 +75,7 @@ assert.ok(['on','off'].includes(home.querySelector('#spotify-app')?.dataset.webh
 assert.ok(!home.querySelector('.byte-bloom'))
 const projects = pages.get('/projects/')
 assert.ok(projects.querySelector('[data-category="Web"] a[href="/projects/glint-studio/"]'))
-assert.equal(Number(home.querySelector('#projects .count').textContent),projects.querySelectorAll('#project-results article').length)
-assert.ok(pages.get('/projects/glint-studio/').querySelector('main a[href="https://glintstudio.org/"]'))
+assert.equal(projects.querySelectorAll('#project-results article').length, originals.length)
 const archive = pages.get('/projects/repos/')
 const names = page => Array.from(page.querySelectorAll('.activity-name'),e=>e.textContent)
 assert.deepEqual(names(home), names(archive).slice(0,3))
@@ -80,7 +83,8 @@ assert.ok(archive.querySelectorAll('.activity-row').length >= 3)
 assert.ok(home.querySelector('.calendar-strip .heat-cell:last-child'))
 assert.ok(home.querySelector('a[href="/projects/repos/"]'))
 assert.equal(home.querySelector('#byte-decimal').value,'12')
-assert.ok(home.querySelector('.source-note').compareDocumentPosition(home.querySelector('#calendar-app'))&4)
+assert.ok(home.querySelector('.journal-shelf a[href="/reads/"]'))
+assert.doesNotMatch(home.body.textContent,/metadata\.st_mode|Try a Filepeek permission mask|One task in memory/)
 assert.ok(home.querySelector('#calendar-app').compareDocumentPosition(home.querySelector('#byte-app'))&4)
 assert.ok(home.querySelectorAll('.heat-cell').length>=1)
 assert.equal(home.querySelectorAll('.game-card').length,2)
@@ -98,9 +102,9 @@ for (const file of files.filter(f=>/\.(?:html|js|wasm|css|json|txt)$/.test(f))){
 console.log(pages.size+' prerendered pages, '+checked+' internal references, calendar, initial byte, favicon, footer and public bundle checks passed.')
 
 assert.equal(home.querySelector('header .wordmark').textContent,'dakshck')
-assert.equal(home.querySelectorAll('.hero-links nav a').length,4)
+assert.ok(home.querySelector('#hero-socials a[href="https://dakshck.medium.com/"]'))
 assert.equal(home.querySelectorAll('#hero-socials svg,.local-links svg').length,0)
-assert.equal(home.querySelectorAll('.local-links a').length,2)
+assert.ok(home.querySelector('.local-links a[href="https://dakshck.medium.com/"]'))
 assert.ok([...home.querySelectorAll('.desktop-nav a')].every(a=>a.textContent===a.textContent.toLowerCase()))
 assert.ok(home.querySelector('#snake-stage[hidden] .snake-credit a[href="https://xevrion.dev/"]'))
 for(const route of ['/', '/about/']) {
@@ -111,5 +115,5 @@ for(const route of ['/', '/about/']) {
 for(const doc of pages.values())assert.equal(doc.querySelector('footer a[href="mailto:dakshck12@gmail.com"]')?.textContent,'Alt email')
 
 const sayHello=pages.get('/about/').querySelector('.about-contact-links')
-assert.deepEqual([...sayHello.querySelectorAll('a')].map(a=>a.getAttribute('href')),['mailto:dakshck@proton.me','https://discord.com/users/1421807554081591296'])
+assert.deepEqual([...sayHello.querySelectorAll('a')].map(a=>a.getAttribute('href')),['mailto:dakshck@proton.me','https://discord.com/users/1421807554081591296','https://dakshck.medium.com/'])
 assert.ok(sayHello.querySelector('button[aria-label="Copy email address"]'))

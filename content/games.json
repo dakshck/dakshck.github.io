@@ -1,0 +1,10 @@
+{
+  "updated": 0,
+  "items": [
+    {"title":"Red Dead Redemption 2","status":"Finished","studio":"Rockstar Games","genre":"Action-adventure","description":"Arthur Morgan and the Van der Linde gang on the American frontier.","short":"The American frontier","url":"https://www.rockstargames.com/reddeadredemption2/","cover":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/header.jpg"},
+    {"title":"Grand Theft Auto V","status":"Finished","studio":"Rockstar North","genre":"Action-adventure","description":"Michael, Franklin, and Trevor pull off heists across Los Santos and Blaine County.","short":"Los Santos","url":"https://www.rockstargames.com/gta-v","cover":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/271590/header.jpg"},
+    {"title":"Hollow Knight: Silksong","status":"Playing"},
+    {"title":"Subnautica: Below Zero","status":"Playing"},
+    {"title":"Watch Dogs 2","status":"Playing"}
+  ]
+}

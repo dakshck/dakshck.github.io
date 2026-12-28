@@ -1,5 +1,6 @@
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto'
 import {digest, render, pathFor} from './writing.mjs'
+import {originalProjects} from './projects.mjs'
 
 const hash = s => createHash('sha256').update(s).digest()
 const safeEqual = (a,b) => timingSafeEqual(hash(a),hash(b))
@@ -9,7 +10,26 @@ const sessionName = '__Host-dakshck'
 const cookie = token => sessionName+'='+token+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(token?lifetime:0)
 const metadata = 'slug,kind,title,excerpt,minutes,category,published,updated'
 import defaultSetup from '../content/setup.json' with {type:'json'}
-export {defaultSetup}
+import defaultGames from '../content/games.json' with {type:'json'}
+export {defaultSetup,defaultGames}
+
+function gameList(items) {
+  if (!Array.isArray(items) || items.length>80) throw new Problem(400,'Use up to 80 games.')
+  return items.map(item=>{
+    if (!item || !['Playing','Finished','Paused'].includes(item.status)) throw new Problem(400,'Choose a game status.')
+    const game={status:item.status}
+    for (const [field,limit] of Object.entries({title:140,studio:120,genre:120,short:140,description:600,url:2048,cover:2048})) {
+      const value=item[field] ?? ''
+      if (typeof value!=='string' || value.length>limit) throw new Problem(400,'Check the '+field+' for this game.')
+      game[field]=value.trim()
+    }
+    if (!game.title) throw new Problem(400,'Give each game a title.')
+    for (const value of [game.url,game.cover].filter(Boolean)) {
+      if (URL.parse(value)?.protocol!=='https:') throw new Problem(400,'Use a full HTTPS link for the website and cover.')
+    }
+    return game
+  })
+}
 
 function lines(text) {
   if (typeof text!=='string' || text.length>3000) throw new Problem(400,'Keep each list under 3,000 characters.')
@@ -28,17 +48,32 @@ export function storage(db) {
   const run = (sql,...args) => db.execute({sql,args})
   const first = async (...args) => (await run(...args)).rows[0]
   let initialization
-  async function init() {
-    initialization ??= db.batch([
+  async function initialize() {
+    const projects=await originalProjects()
+    // Insert the originals and record the import in one transaction. A deleted
+    // or unpublished project must stay that way across cold starts and deploys.
+    await db.batch([
       `CREATE TABLE IF NOT EXISTS portfolio_entries (
         slug TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
         excerpt TEXT NOT NULL, minutes INTEGER NOT NULL, category TEXT NOT NULL,
         published INTEGER, updated INTEGER NOT NULL)`,
       'CREATE TABLE IF NOT EXISTS portfolio_setup (id INTEGER PRIMARY KEY CHECK(id=1), software TEXT NOT NULL, gear TEXT NOT NULL, updated INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS portfolio_games (id INTEGER PRIMARY KEY CHECK(id=1), items TEXT NOT NULL, updated INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS portfolio_sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NULL)',
-      'CREATE TABLE IF NOT EXISTS portfolio_limit (id TEXT PRIMARY KEY, expires INTEGER NOT NULL, attempts INTEGER NOT NULL)'
-    ],'write').catch(error=>{initialization=null; throw error})
-    await initialization
+      'CREATE TABLE IF NOT EXISTS portfolio_limit (id TEXT PRIMARY KEY, expires INTEGER NOT NULL, attempts INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS portfolio_migrations (name TEXT PRIMARY KEY)',
+      ...projects.map(p=>({
+        sql:`INSERT OR IGNORE INTO portfolio_entries (slug,kind,title,body,excerpt,minutes,category,published,updated)
+             SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS
+             (SELECT 1 FROM portfolio_migrations WHERE name='markdown-projects-v1')`,
+        args:[p.slug,p.kind,p.title,p.body,p.excerpt,p.minutes,p.category,p.published,p.updated]
+      })),
+      "INSERT OR IGNORE INTO portfolio_migrations VALUES ('markdown-projects-v1')"
+    ],'write')
+  }
+  function init() {
+    initialization ??= initialize().catch(error=>{initialization=null;throw error})
+    return initialization
   }
 
   async function setup() {
@@ -49,8 +84,13 @@ export function storage(db) {
   async function list(kind) {
     await init()
     const result = await run(`SELECT ${metadata} FROM portfolio_entries
-      WHERE published IS NOT NULL AND kind=? ORDER BY published DESC`,kind)
+      WHERE published IS NOT NULL AND kind=? ORDER BY published DESC, rowid`,kind)
     return result.rows.map(row=>({...row,href:pathFor(row)}))
+  }
+  async function games() {
+    await init()
+    const row=await first('SELECT items,updated FROM portfolio_games WHERE id=1')
+    return row?{items:JSON.parse(row.items),updated:row.updated}:defaultGames
   }
   async function entry(kind,slug) {
     await init()
@@ -106,20 +146,32 @@ export function storage(db) {
       return {setup:{software,gear,updated:now}}
     }
     if (action==='library') {
-      return {setup:await setup(),entries:(await run(`SELECT ${metadata} FROM portfolio_entries ORDER BY updated DESC`)).rows}
+      const [personal,collection,entries]=await Promise.all([setup(),games(),run(`SELECT ${metadata} FROM portfolio_entries ORDER BY updated DESC`)])
+      return {setup:personal,games:collection,entries:entries.rows}
+    }
+    if (action==='save-games') {
+      if (!Number.isSafeInteger(input.updated)) throw new Problem(400,'Missing game library version.')
+      const items=gameList(input.items),updated=Math.max(now,input.updated+1)
+      const result=await run(`INSERT INTO portfolio_games VALUES (1,?,?)
+        ON CONFLICT(id) DO UPDATE SET items=excluded.items,updated=excluded.updated WHERE portfolio_games.updated=?`,
+        JSON.stringify(items),updated,input.updated)
+      if (!result.rowsAffected) throw new Problem(409,'Games changed in another tab. Reload before saving.')
+      return {games:{items,updated}}
     }
     if (action==='get') {
       const row = await first('SELECT * FROM portfolio_entries WHERE slug=?',input.slug)
       if (!row) throw new Problem(404,'Entry not found.')
       return {entry:row}
     }
-    if (!['publish','unpublish'].includes(action)) throw new Problem(400,'Unknown action.')
+    if (!['publish','unpublish','delete'].includes(action)) throw new Problem(400,'Unknown action.')
     const {kind,category,slug,updated} = input
     if (slug && (typeof slug!=='string' || !Number.isSafeInteger(updated))) throw new Problem(400,'Missing version.')
     const conflict = new Problem(409,'This entry changed in another tab. Reopen it before saving.')
-    if (action==='unpublish') {
+    if (action==='delete' || action==='unpublish') {
       if (!slug) throw new Problem(400,'Select an entry first.')
-      const changed = await run('UPDATE portfolio_entries SET published=NULL,updated=? WHERE slug=? AND updated=?',now,slug,updated)
+      const changed = action==='delete'
+        ? await run('DELETE FROM portfolio_entries WHERE slug=? AND updated=?',slug,updated)
+        : await run('UPDATE portfolio_entries SET published=NULL,updated=? WHERE slug=? AND updated=?',Math.max(now,updated+1),slug,updated)
       if (!changed.rowsAffected) throw conflict
       return {}
     }
@@ -130,7 +182,8 @@ export function storage(db) {
     }
     const tag = kind==='read'?'':['CLI & systems','Web','Other'].includes(category)?category:'Other'
     const {minutes,excerpt} = digest(render(body))
-    const values = [title,body,excerpt,minutes,tag,now,now]
+    const version=slug?Math.max(now,updated+1):now
+    const values = [title,body,excerpt,minutes,tag,now,version]
     let key = slug
     if (slug) {
       const changed = await run(`UPDATE portfolio_entries SET title=?,body=?,excerpt=?,minutes=?,category=?,
@@ -142,7 +195,7 @@ export function storage(db) {
       await run('INSERT INTO portfolio_entries (slug,kind,title,body,excerpt,minutes,category,published,updated) VALUES (?,?,?,?,?,?,?,?,?)',
         key,kind,...values)
     }
-    return {slug:key,href:pathFor({slug:key,kind}),updated:now}
+    return {slug:key,href:pathFor({slug:key,kind}),updated:version}
   }
-  return {list,entry,admin,setup}
+  return {list,entry,admin,setup,games}
 }

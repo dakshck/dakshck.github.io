@@ -151,11 +151,33 @@ export function medium() {
   return pending
 }
 
-export const pathFor = ({kind,slug}) => (kind==='project'?'/projects/notes/':'/reads/')+slug+'/'
+export const pathFor = ({kind,slug}) => (kind==='project'?'/projects/':'/reads/')+slug+'/'
 export function origin() {
   return (process.env.SITE_URL || 'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL || 'dakshck.vercel.app')).replace(/\/$/,'')
 }
 let layout
+function articleLayout(body) {
+  // Input has already passed through the Markdown or Medium HTML sanitizer.
+  const lead=/^\s*<p>([\s\S]*?)<\/p>/.exec(body)
+  let introduction=''
+  if (lead && text(lead[1]).trim() && !/<(?:img|br|code)\b/i.test(lead[1]) && text(lead[1]).length<=420) {
+    introduction='<p class="story-lead">'+lead[1]+'</p>'
+    body=body.slice(lead[0].length)
+  }
+  const links=[], used=new Set()
+  body=body.replace(/<h2>([\s\S]*?)<\/h2>/g,(heading,inline)=>{
+    const label=text(inline).trim()
+    if (!label) return heading
+    const base=label.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'section'
+    let id='section-'+base, n=1
+    while (used.has(id)) id='section-'+base+'-'+(++n)
+    used.add(id)
+    links.push('<li><a href="#'+id+'">'+escape(label)+'</a></li>')
+    return '<h2 id="'+id+'">'+inline+'</h2>'
+  })
+  const contents=links.length>1?'<details class="article-contents"><summary>Sections <span>'+links.length+'</span></summary><nav aria-label="Article sections"><ol>'+links.join('')+'</ol></nav></details>':''
+  return {introduction,body:'<div class="article-body">'+contents+'<div class="story-text">'+body+'</div></div>'}
+}
 export async function page(entry) {
   layout ??= Promise.all([
     readFile('content/header.html','utf8'),
@@ -171,6 +193,8 @@ export async function page(entry) {
   const description = escape(entry.excerpt)
   const time = new Date(entry.published)
   const date = time.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Kolkata'})
+  const content=entry.medium?entry.body:render(entry.body)
+  const article=read?articleLayout(content):{introduction:'',body:'<div class="story-text">'+content+'</div>'}
   const data = JSON.stringify({
     '@context':'https://schema.org', '@type':read?'BlogPosting':'Article',
     headline:entry.title, description:entry.excerpt, mainEntityOfPage:url,
@@ -191,10 +215,12 @@ export async function page(entry) {
     <div class="site-shell"><main id="main" tabindex="-1"><article class="story${read?' journal-article':''}">
       <a class="back-index" href="${read?'/reads/':'/projects/'}">← ${read?'Reads':'Projects'}</a>
       <h1>${title}</h1>
+      ${article.introduction}
       ${read && entry.tags?.length ? '<p class="story-topics">'+entry.tags.map(escape).join(' · ')+'</p>' : ''}
       <div class="story-credit"><a href="/about/"><img src="/images/daksh.webp" alt="" width="32" height="32">Daksh Chordiya</a>
         <span>${entry.medium?'Medium · ':''}${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span></div>
-      <div class="story-text">${entry.medium?entry.body:render(entry.body)}</div>
+      ${article.body}
+      ${read?'<a class="back-index article-end" href="/reads/">All reads →</a>':''}
     </article></main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
     ${music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
 }

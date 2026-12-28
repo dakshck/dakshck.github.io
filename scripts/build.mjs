@@ -1,5 +1,7 @@
 import {spawnSync} from 'node:child_process'
-import {mkdirSync,cpSync,rmSync,existsSync} from 'node:fs'
+import {mkdirSync,cpSync,rmSync,existsSync,readFileSync,writeFileSync} from 'node:fs'
+import {gameShelf} from '../public/games.js'
+import games from '../content/games.json' with {type:'json'}
 import path from 'node:path'
 process.env.BUILD_YEAR = String(new Date().getUTCFullYear())
 function run(executable,args){
@@ -17,4 +19,8 @@ cpSync('node_modules/socket.io-client/dist/socket.io.esm.min.js',path.join(out,'
 cpSync('.trunk',out,{recursive:true,filter:f=>!['index.html','.trunk-lock'].includes(path.basename(f))})
 run(process.execPath,['node_modules/@tailwindcss/cli/dist/index.mjs','-i','styles/entry.css','-o','dist/site.css','--minify'])
 run('cargo',['run','--locked','--quiet','--bin','prerender'])
+for (const [file,compact] of [['dist/index.html',true],['dist/personal/index.html',false]]) {
+ const shell=readFileSync(file,'utf8')
+ writeFileSync(file,shell.replace('{{GAMES}}',()=>gameShelf(games.items,compact)))
+}
 run(process.execPath,['scripts/check-static.mjs'])

@@ -11,7 +11,7 @@ const url='https://test.invalid'
 function app(t) {
   const client=createClient({url:'file::memory:'})
   t.after(()=>client.close())
-  const db=storage(client)
+  let db=storage(client)
   const env={ADMIN_USERNAME:'writer',ADMIN_PASSWORD:randomUUID()}
   let cookie=''
   const post=async(action,data={},origin=url)=>{
@@ -26,7 +26,7 @@ function app(t) {
     cookie=result.headers.get('set-cookie').split(';')[0]
   }
   const get=path=>handle(new Request(url+path),db,env,async()=>[])
-  return {login,post,get,env}
+  return {login,post,get,env,restart:()=>{db=storage(client)}}
 }
 
 test('no login, wrong origin, missing configuration or repeated failures block writes',async t=>{
@@ -56,7 +56,7 @@ for(const kind of ['read','project']) test(kind+' lifecycle, canonical HTML and 
   assert.ok(html.includes('rel="canonical"'))
   assert.ok((await (await get('/entries.xml')).text()).includes(saved.href))
   const listing=await (await get('/api/content/?kind='+kind)).json()
-  assert.equal(listing.items.length,1)
+  assert.equal(listing.items.filter(item=>item.href===saved.href).length,1)
   assert.equal(listing.items[0].body,undefined)
   assert.equal((await post('publish',{...entry,...saved,updated:1})).status,409)
   const edited=await (await post('publish',{...entry,...saved,body:'Updated'})).json()
@@ -64,7 +64,7 @@ for(const kind of ['read','project']) test(kind+' lifecycle, canonical HTML and 
   assert.match(await (await get(edited.href)).text(),/Updated/)
   assert.equal((await post('unpublish',edited)).status,200)
   assert.equal((await get(edited.href)).status,404)
-  assert.equal((await (await get('/api/content/?kind='+kind)).json()).items.length,0)
+  assert.ok(!(await (await get('/api/content/?kind='+kind)).json()).items.some(item=>item.href===saved.href))
   assert.ok(!(await (await get('/entries.xml')).text()).includes(edited.href))
   assert.equal((await (await post('get',edited)).json()).entry.body,'Updated')
   await post('logout')
@@ -73,6 +73,23 @@ for(const kind of ['read','project']) test(kind+' lifecycle, canonical HTML and 
 test('no store is required for a public empty collection',async()=>{
   const response=await handle(new Request(url+'/api/content/?kind=read'),null,{})
   assert.deepEqual(await response.json(),{items:[]})
+})
+
+test('the game library can be added to, edited and cleared across restarts',async t=>{
+  const {post,get,login,restart}=app(t)
+  const endpoint='/api/content/?kind=games'
+  const original=await (await get(endpoint)).json()
+  assert.equal(original.items.length,5)
+  assert.equal((await post('save-games',original)).status,401)
+  await login()
+  const update={items:[{title:'A new game',status:'Playing',url:'https://example.com/'}],updated:original.updated}
+  const saved=await (await post('save-games',update)).json()
+  restart()
+  assert.deepEqual(await (await get(endpoint)).json(),saved.games)
+  assert.equal((await post('save-games',update)).status,409)
+  assert.equal((await post('save-games',{...saved.games,items:[{title:'Invalid link',status:'Paused',cover:'invalid'}]})).status,400)
+  assert.equal((await post('save-games',{...saved.games,items:[]})).status,200)
+  assert.deepEqual((await (await get(endpoint)).json()).items,[])
 })
 test('Medium parses RSS safely and estimates minutes from visible words',()=>{
   const rss=(link)=>'<rss><channel><item><title>Notes &amp; code</title><pubDate>11 Dec 2026 00:00:00 GMT</pubDate><link>'+link+'</link><content:encoded><![CDATA[<p>'+'test '.repeat(640)+'</p>]]></content:encoded></item></channel></rss>'
@@ -125,7 +142,7 @@ test('Medium articles open locally without a database and render only safe forma
     const page=await get(path)
     assert.equal(page.status,200)
     const html=await page.text()
-    assert.ok(html.includes('<h2>Part one</h2>'))
+    assert.equal(JSDOM.fragment(html).querySelector('h2#section-part-one')?.textContent,'Part one')
     assert.ok(html.includes('<strong>first</strong>'))
     assert.ok(html.includes('<pre><code>int a;\nint b;</code></pre>'))
     assert.match(html,/miro\.medium\.com\/test/)
@@ -161,6 +178,41 @@ test('Medium rechecks the feed, shares concurrent requests and retains posts dur
   assert.equal((await medium())[0].title,'New title')
   state='outage'
   assert.equal((await medium())[0].title,'New title')
+})
+
+test('original projects use editable Markdown and stay deleted after a cold start',async t=>{
+  const {login,post,get,restart}=app(t)
+  await login()
+  const library=await (await post('library')).json()
+  assert.equal(library.entries.filter(item=>item.kind==='project').length,4)
+  const {entry}=await (await post('get',{slug:'taskman'})).json()
+  assert.match(entry.body,/^## How it works$/m)
+  assert.equal((await get('/projects/taskman/')).status,200)
+  const update=await (await post('publish',{...entry,title:'Taskman notes',body:'## Files\n\n[Source](https://github.com/dakshck/taskman)'})).json()
+  assert.equal(update.href,'/projects/taskman/')
+  assert.equal((await post('delete',entry)).status,409)
+  assert.equal((await post('delete',update)).status,200)
+  restart()
+  assert.equal((await get(update.href)).status,404)
+  assert.equal((await post('get',update)).status,404)
+  assert.ok(!(await (await get('/api/content/?kind=project')).json()).items.some(item=>item.slug===entry.slug))
+  assert.doesNotMatch(await (await get('/entries.xml')).text(),/\/projects\/taskman\//)
+  const publicCopy=await handle(new Request(url+update.href),null,{})
+  assert.equal(publicCopy.status,200)
+  assert.match(await publicCopy.text(),/src="\/images\/taskman.webp"/)
+})
+
+test('article lead and section links work without client scripting',async t=>{
+  const {login,post,get}=app(t)
+  await login()
+  const article=await (await post('publish',{kind:'read',title:'Notes on files',
+    body:'First paragraph.\n\n## A heading\n\nOne.\n\n## A heading\n\nTwo.'})).json()
+  const doc=JSDOM.fragment(await (await get(article.href)).text())
+  assert.equal(doc.querySelector('.story-lead').textContent,'First paragraph.')
+  assert.doesNotMatch(doc.querySelector('.story-text').textContent,/First paragraph/)
+  const ids=[...doc.querySelectorAll('.article-contents a')].map(a=>a.getAttribute('href').slice(1))
+  assert.equal(new Set(ids).size,2)
+  assert.ok(ids.every(id=>doc.getElementById(id)?.tagName==='H2'))
 })
 
 test('pasted Markdown from Medium renders block structure and leaves metadata out of previews',()=>{

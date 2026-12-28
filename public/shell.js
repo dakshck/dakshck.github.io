@@ -76,30 +76,23 @@ document.addEventListener('visibilitychange', refreshRepositories)
 
 function currentPage(){
   const main=$('#main')
-  const article=main.querySelector('.journal-article')
-  if (article && !article.querySelector('.article-contents')) {
-    const headings=all('.story-text > h2',article)
-    if (headings.length>1) {
-      const contents=document.createElement('details')
-      contents.className='article-contents'
-      contents.open=matchMedia('(min-width:1160px)').matches
-      const summary=document.createElement('summary')
-      summary.textContent='In this article'
-      const list=document.createElement('ol')
-      headings.forEach((heading,index)=>{
-        if (!heading.id) heading.id='section-'+(index+1)
-        const link=document.createElement('a')
-        link.href='#'+encodeURIComponent(heading.id)
-        link.textContent=heading.textContent
-        const item=document.createElement('li')
-        item.append(link)
-        list.append(item)
-      })
-      contents.append(summary,list)
-      article.querySelector('.story-text').before(contents)
+  const contents=main.querySelector('.article-contents')
+  if (contents) {
+    contents.open=matchMedia('(min-width:1180px)').matches
+    const links=all('nav a',contents)
+    const headings=links.map(link=>document.getElementById(decodeURIComponent(link.hash.slice(1))))
+    const markSection=()=>{
+      const index=Math.max(0,headings.findLastIndex(h=>h && h.getBoundingClientRect().top<=innerHeight*.32))
+      links.forEach((link,i)=>i===index ? link.setAttribute('aria-current','location') : link.removeAttribute('aria-current'))
     }
+    if (window.IntersectionObserver) {
+      const observer=new IntersectionObserver(markSection,{rootMargin:'0px 0px -68% 0px'})
+      headings.forEach(h=>h && observer.observe(h))
+      document.addEventListener('portfolio-leave',()=>observer.disconnect(),{once:true})
+    }
+    markSection()
   }
-  if ($('#reads-list,#project-results,#projects .project-list,#my-setup')) {
+  if ($('#reads-list,#projects .project-list,#my-setup')) {
     import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
   }
   stopPresence?.()
@@ -254,7 +247,7 @@ const field=$('input',dialog), results=$('.command-results',dialog)
 const sections=[
  ['Pages', [['Home','/'],['Projects','/projects/'],['Repositories','/projects/repos/'],['Learning journey','/learning/'],['Reads','/reads/'],['About Daksh','/about/'],['My setup · software and gear','/personal/']]],
  ['On this site', [['Say hello','/#contact'],['Selected projects','/#projects'],['GitHub activity','/#github'],['Contributions & Snake','/#calendar-title'],['Off the clock · games and music','/#off-clock']]],
- ['Projects', [['Taskman · C','/projects/taskman/'],['Filepeek · C','/projects/filepeek/'],['Glint Studio · Web','/projects/glint-studio/'],['Portfolio source','https://github.com/dakshck/dakshck.github.io'],['GitHub profile','https://github.com/dakshck']]],
+ ['Projects', []],
  ['Actions', [['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']]]
 ]
 if ($('a[href="/notes/"]',nav)) sections[0][1].push(['Notes','/notes/'])
@@ -325,6 +318,11 @@ function search() {
   showMenu(false)
   field.value=''
   dialog.showModal()
+  fetch('/api/content/?kind=project').then(response=>response.ok?response.json():null).then(data=>{
+    if (!Array.isArray(data?.items)) return
+    sections.find(([name])=>name==='Projects')[1]=data.items.map(item=>[item.title,item.href])
+    if (dialog.open) findCommands()
+  }).catch(()=>{})
   findCommands()
   field.focus()
 }

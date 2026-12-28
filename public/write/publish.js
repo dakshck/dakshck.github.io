@@ -1,8 +1,34 @@
+import {gameEditor} from './games.js'
 const $ = selector=>document.querySelector(selector)
 const login=$('#sign-in'), form=$('#compose'), message=$('#message'), library=$('#library')
 const {kind,category,title,body}=form.elements
 const setupForm=$('#setup-form'), setupMessage=$('#setup-form output')
 let current, dirty=false, setupDirty=false, setupVersion
+const games=gameEditor($('#games-form'),(data,output,saved)=>perform(async()=>{
+  const fields=$('#game-fields')
+  fields.inert=true
+  try {saved((await send('save-games',data)).games.updated)} finally {fields.inert=false}
+},output))
+let view='library'
+function displayDesk() {
+  const active=login.hidden
+  $('#desk-nav').hidden=$('#logout').hidden=!active
+  form.hidden=!active || view!=='compose'
+  library.hidden=!active || view!=='library'
+  $('#setup').hidden=$('#game-editor').hidden=!active || view!=='personal'
+  for (const button of $('#desk-nav').children) {
+    if (button.dataset.view===view) button.setAttribute('aria-current','page')
+    else button.removeAttribute('aria-current')
+  }
+  $('#desk-nav [data-view=compose]').textContent=current?'Edit entry':dirty?'Draft':'New entry'
+}
+$('#desk-nav').onclick=event=>{
+  const tab=event.target.closest('button[data-view]')
+  if (!tab) return
+  view=tab.dataset.view
+  message.textContent=''
+  displayDesk()
+}
 function showSetup(data) {
   setupVersion=data.updated
   setupForm.elements.software.value=data.software
@@ -12,7 +38,7 @@ function showSetup(data) {
 
 function signedIn(value) {
   login.hidden=value
-  form.hidden=library.hidden=$('#setup').hidden=$('#logout').hidden=!value
+  displayDesk()
   if (!value) login.elements.username.focus()
 }
 async function send(action,data={}) {
@@ -40,7 +66,7 @@ async function perform(fn,output=message) {
 function format() {
   $('#desk-title').textContent=(current?'Edit ':'New ')+(kind.value==='read'?'article':'project')
   category.hidden=kind.value!=='project'
-  body.placeholder=category.hidden?'Tell your story…':'What did you build?'
+  body.placeholder=category.hidden?'Write your article in Markdown…':'Describe your project in Markdown…'
   const words=body.value.trim().match(/\S+/g)?.length || 0
   $('#length').textContent=words+' word'+(words===1?'':'s')+' · '+Math.max(1,Math.ceil(words/220))+' min read'
 }
@@ -57,16 +83,23 @@ function edit(entry) {
   kind.disabled=!!entry
   $('#new-entry').hidden=!entry
   $('#withdraw').hidden=!entry?.published
+  $('#delete-entry').hidden=!entry
   $('#publish').textContent=entry?.published?'Update':'Publish'
   format()
-  title.focus()
+  if (entry) view='compose'
+  displayDesk()
+  if (!form.hidden) title.focus()
 }
 function discard() { return !dirty || confirm('Discard your unsaved changes?') }
 async function refresh() {
-  const {entries,setup}=await send('library')
+  const {entries,setup,games:collection}=await send('library')
   if (!setupDirty) showSetup(setup)
+  if (!games.dirty) games.load(collection)
   signedIn(true)
-  library.hidden=!entries.length
+  if (!entries.length) {
+    $('#library div').textContent='Your published and unpublished entries will appear here.'
+    return
+  }
   $('section#library div').replaceChildren(...entries.map(entry=>{
     const el=document.createElement('button')
     const label=document.createElement('span')
@@ -88,12 +121,15 @@ login.onsubmit=e=>{
   })
 }
 $('#logout').onclick=()=>perform(async()=>{
-  if ((dirty || setupDirty) && !confirm('Discard your unsaved changes?')) return
+  if ((dirty || setupDirty || games.dirty) && !confirm('Discard your unsaved changes?')) return
   await send('logout')
   setupDirty=false
   setupForm.reset()
   setupMessage.textContent=''
   $('#setup').open=false
+  $('#game-editor').open=false
+  games.load({items:[],updated:0})
+  view='library'
   edit()
   $('#library div').replaceChildren()
   signedIn(false)
@@ -112,6 +148,21 @@ setupForm.onsubmit=e=>{
   },setupMessage)
 }
 form.oninput=()=>{dirty=true;format()}
+$('#import-md').onchange=event=>perform(async()=>{
+  const input=event.target, file=input.files[0]
+  input.value=''
+  if (!file) return
+  if (file.size>240000) throw Error('Use a Markdown file under 60,000 characters.')
+  const source=(await file.text()).replaceAll('\r\n','\n').replace(/^\uFEFF/,'')
+  const heading=/^#\s+([^\n]+)\n/.exec(source)
+  const content=(heading?source.slice(heading[0].length):source).trim()
+  if (content.length>60000) throw Error('Use a Markdown file under 60,000 characters.')
+  if ((title.value || body.value) && !confirm('Replace this draft with the Markdown file?')) return
+  title.value=(heading?.[1] || file.name.replace(/\.(md|markdown)$/i,'')).slice(0,140)
+  body.value=content
+  dirty=true
+  format()
+})
 title.onkeydown=e=>{if (e.key==='Enter') {e.preventDefault();body.focus()}}
 $('#new-entry').onclick=()=>{if(discard()){edit();message.textContent=''}}
 form.onsubmit=e=>{
@@ -140,7 +191,15 @@ $('#withdraw').onclick=()=>perform(async()=>{
   message.textContent='Unpublished.'
   await refresh()
 })
-window.addEventListener('beforeunload',event=>{if(dirty || setupDirty){event.preventDefault();event.returnValue=true}})
+window.addEventListener('beforeunload',event=>{if(dirty || setupDirty || games.dirty){event.preventDefault();event.returnValue=true}})
+$('#delete-entry').onclick=()=>perform(async()=>{
+  if (!current || !confirm('Permanently delete “'+current.title+'” from your site and library?')) return
+  await send('delete',{slug:current.slug,updated:current.updated})
+  view='library'
+  edit()
+  message.textContent='Deleted.'
+  await refresh()
+})
 signedIn(false)
 format()
 perform(async()=>{

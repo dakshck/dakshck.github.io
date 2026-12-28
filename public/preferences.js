@@ -43,16 +43,14 @@
     }
   })
   apply()
-  try {
-    if (!location.hash && !/^\/write\/?$/.test(location.pathname) && !reduce.matches && root.dataset.motion !== 'reduced' && !sessionStorage.getItem('dakshck-intro')) {
-      sessionStorage.setItem('dakshck-intro', '1')
+  function startIntro() {
+    if (!location.hash && location.pathname==='/' && !reduce.matches && root.dataset.motion !== 'reduced') {
       const lifetime = new AbortController()
       const {signal} = lifetime
       const stop = () => {
         lifetime.abort()
         root.classList.remove('booting')
       }
-      if (document.hidden) return
       root.classList.add('booting')
       for (const type of ['pointerdown', 'keydown', 'wheel', 'pagehide']) {
         window.addEventListener(type, stop, {passive:true, capture:true, signal})
@@ -65,5 +63,7 @@
       const timeout = setTimeout(stop, 4000)
       signal.addEventListener('abort', () => clearTimeout(timeout), {once:true})
     }
-  } catch { /* Pages also work with storage disabled. */ }
+  }
+  if (document.hidden) document.addEventListener('visibilitychange',startIntro,{once:true})
+  else startIntro()
 })()

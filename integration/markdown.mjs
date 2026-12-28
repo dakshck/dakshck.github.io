@@ -7,7 +7,7 @@ import powershell from 'highlight.js/lib/languages/powershell'
 import sanitizeHtml from 'sanitize-html'
 
 highlight.registerLanguage('powershell',powershell)
-export const md=new MarkdownIt({html:true,breaks:true}).disable('image').use(mark).use(footnote).use(tasks)
+export const md=new MarkdownIt({html:true,breaks:true}).use(mark).use(footnote).use(tasks)
 md.validateLink=link=>/^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(link)
 const escape=md.utils.escapeHtml
 
@@ -67,14 +67,16 @@ md.inline.ruler.before('text','note-comment',state=>{
 
 const formatting={
   allowedTags:['p','h2','h3','h4','h5','h6','br','hr','a','b','strong','em','i','mark','s','del','u','kbd','sub','sup',
-    'ul','ol','li','code','pre','span','blockquote','details','summary','aside','section','input','progress','table','thead','tbody','tr','td','th'],
-  allowedAttributes:{a:['href'],pre:['data-language'],ol:['start'],details:['open'],li:['id'],sup:['id'],
+    'ul','ol','li','img','code','pre','span','blockquote','details','summary','aside','section','input','progress','table','thead','tbody','tr','td','th'],
+  allowedAttributes:{a:['href'],img:['src','alt','loading','referrerpolicy'],pre:['data-language'],ol:['start'],details:['open'],li:['id'],sup:['id'],
     input:['type','checked','disabled'],progress:['value','max'],th:['style','colspan','rowspan'],td:['style','colspan','rowspan']},
   allowedClasses:{aside:['story-callout'],details:['story-callout'],code:['language-*'],span:['hljs-*'],
     ul:['contains-task-list'],li:['task-list-item','footnote-item'],section:['footnotes'],sup:['footnote-ref']},
   allowedStyles:{'*':{'text-align':[/^(?:left|right|center)$/]}},
   allowedSchemes:['http','https','mailto'],allowProtocolRelative:false,
+  allowedSchemesByTag:{img:['https']},
   transformTags:{
+    img:(_tag,attrs)=>({tagName:'img',attribs:{...attrs,loading:'lazy',referrerpolicy:'no-referrer'}}),
     h1:'h2',
     input:(_tag,attrs)=>({tagName:'input',attribs:{type:'checkbox',disabled:'disabled',...('checked' in attrs?{checked:'checked'}:{})}})
   }

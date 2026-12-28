@@ -42,24 +42,6 @@
     "description": "My desk setup, the software I use, games I’ve finished, and what I’m listening to in Pune."
   },
   {
-    "route": "/projects/taskman/",
-    "slug": "projects-taskman",
-    "title": "Taskman — Terminal Task Manager in C by Daksh Chordiya",
-    "description": "A terminal task manager built from scratch in C. Add tasks, mark them complete, delete them, and bring them back the next time you open the program."
-  },
-  {
-    "route": "/projects/filepeek/",
-    "slug": "projects-filepeek",
-    "title": "Filepeek — Linux File Inspector in C by Daksh Chordiya",
-    "description": "A lightweight Linux utility that inspects a regular file and prints its name, size, permissions and last-modified time. A small way to get closer to the operating system."
-  },
-  {
-    "route": "/projects/glint-studio/",
-    "slug": "projects-glint-studio",
-    "title": "Glint Studio — Website Project by Daksh Chordiya",
-    "description": "How Daksh Chordiya built a Next.js portfolio for Glint Studio, with dedicated pages for ads and websites and a private dashboard for updates."
-  },
-  {
     "route": "/404.html",
     "slug": "404",
     "title": "Page not found — dakshck",
