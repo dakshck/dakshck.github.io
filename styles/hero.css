@@ -64,8 +64,7 @@
   border-radius: 50%;
   background: var(--input);
 }
-.in-hours .local-dot, .local-hours .contact-hour { background: #538561; }
-[data-theme=dark] .in-hours .local-dot, [data-theme=dark] .local-hours .contact-hour { background: #81b690; }
+.in-hours .local-dot, .local-hours .contact-hour { background: var(--personal); }
 
 
 .local-clock { white-space: nowrap; }
