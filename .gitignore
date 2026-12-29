@@ -2,6 +2,7 @@ node_modules/
 dist/
 .build/
 coverage/
+.local-writing.db*
 *.log
 .env*
 !.env.example

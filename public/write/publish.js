@@ -1,3 +1,4 @@
+import '/scroll.js'
 import {gameEditor} from './games.js'
 const $ = selector=>document.querySelector(selector)
 const login=$('#sign-in'), form=$('#compose'), message=$('#message'), library=$('#library')
@@ -177,7 +178,7 @@ form.onsubmit=e=>{
     edit()
     const link=document.createElement('a')
     link.href=result.href
-    link.textContent='View on site ↗'
+    link.textContent='View on site'
     link.target='_blank'
     link.rel='noopener'
     message.replaceChildren('Published. ',link)

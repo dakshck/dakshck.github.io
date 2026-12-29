@@ -39,7 +39,7 @@ md.core.ruler.before('inline','callouts',state=>{
     const marker=/^\[!([a-z][a-z\d-]{0,31})\]([+-])?(?:[ \t]+([^\n]*))?(?:\n|$)/i.exec(lead.content)
     if (!marker) continue
     const [,kind,fold,title]=marker
-    token.meta={callout:true,title:title?.trim()||kind,fold}
+    token.meta={callout:true,kind:kind.toLowerCase(),title:title?.trim()||kind,fold}
     token.tag=fold?'details':'aside'
     lead.content=lead.content.slice(marker[0].length)
     if (!lead.content) {
@@ -52,9 +52,24 @@ md.renderer.rules.blockquote_open=(tokens,index)=>{
   const {meta,tag}=tokens[index]
   if (!meta?.callout) return '<blockquote>\n'
   const heading=meta.fold?'summary':'strong'
-  return '<'+tag+' class="story-callout"'+(meta.fold==='+'?' open':'')+'><'+heading+'>'+
+  return '<'+tag+' class="story-callout" data-kind="'+meta.kind+'"'+(meta.fold==='+'?' open':'')+'><'+heading+'>'+
     escape(meta.title)+'</'+heading+'>\n'
 }
+
+// Extend the ordinary ==mark== syntax without interpreting fenced or inline code.
+md.core.ruler.after('inline','ink-marks',state=>{
+  for (const block of state.tokens) {
+    const tokens=block.children || []
+    for (const [i,token] of tokens.entries()) {
+      const next=tokens[i+1]
+      if (token.type!=='mark_open' || next?.type!=='text') continue
+      const prefix=/^(red|green):[ \t]*/i.exec(next.content)
+      if (!prefix) continue
+      token.attrSet('class','ink-'+prefix[1].toLowerCase())
+      next.content=next.content.slice(prefix[0].length)
+    }
+  }
+})
 
 // Consume note comments during inline parsing so code spans/fences stay literal.
 md.inline.ruler.before('text','note-comment',state=>{
@@ -68,9 +83,9 @@ md.inline.ruler.before('text','note-comment',state=>{
 const formatting={
   allowedTags:['p','h2','h3','h4','h5','h6','br','hr','a','b','strong','em','i','mark','s','del','u','kbd','sub','sup',
     'ul','ol','li','img','code','pre','span','blockquote','details','summary','aside','section','input','progress','table','thead','tbody','tr','td','th'],
-  allowedAttributes:{a:['href'],img:['src','alt','loading','referrerpolicy'],pre:['data-language'],ol:['start'],details:['open'],li:['id'],sup:['id'],
+  allowedAttributes:{a:['href'],img:['src','alt','loading','referrerpolicy'],pre:['data-language'],ol:['start'],details:['open','data-kind'],aside:['data-kind'],li:['id'],sup:['id'],
     input:['type','checked','disabled'],progress:['value','max'],th:['style','colspan','rowspan'],td:['style','colspan','rowspan']},
-  allowedClasses:{aside:['story-callout'],details:['story-callout'],code:['language-*'],span:['hljs-*'],
+  allowedClasses:{mark:['ink-red','ink-green'],aside:['story-callout'],details:['story-callout'],code:['language-*'],span:['hljs-*'],
     ul:['contains-task-list'],li:['task-list-item','footnote-item'],section:['footnotes'],sup:['footnote-ref']},
   allowedStyles:{'*':{'text-align':[/^(?:left|right|center)$/]}},
   allowedSchemes:['http','https','mailto'],allowProtocolRelative:false,

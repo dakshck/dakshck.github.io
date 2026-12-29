@@ -67,8 +67,9 @@ for (const [route,doc] of pages) {
 }
 const home=pages.get('/')
 assert.equal(home.querySelectorAll('.activity-ring circle').length,30)
-assert.equal(home.querySelectorAll('.local-hours i').length,24)
-assert.equal(home.querySelectorAll('.local-hours .contact-hour').length,4)
+assert.ok(home.querySelector('.kicker-location summary'))
+assert.ok(home.querySelector('.local-place time'))
+assert.match(home.querySelector('.contact-window').textContent, /5–9 pm IST/)
 assert.ok(home.title.startsWith('Daksh Chordiya'))
 assert.ok(home.querySelector('meta[name=google-site-verification]')?.content)
 assert.ok(['on','off'].includes(home.querySelector('#spotify-app')?.dataset.webhook))
@@ -115,5 +116,5 @@ for(const route of ['/', '/about/']) {
 for(const doc of pages.values())assert.equal(doc.querySelector('footer a[href="mailto:dakshck12@gmail.com"]')?.textContent,'Alt email')
 
 const sayHello=pages.get('/about/').querySelector('.about-contact-links')
-assert.deepEqual([...sayHello.querySelectorAll('a')].map(a=>a.getAttribute('href')),['mailto:dakshck@proton.me','https://discord.com/users/1421807554081591296','https://dakshck.medium.com/'])
+assert.deepEqual([...sayHello.querySelectorAll('a')].map(a=>a.getAttribute('href')),['mailto:dakshck@proton.me','https://discord.com/users/1421807554081591296'])
 assert.ok(sayHello.querySelector('button[aria-label="Copy email address"]'))

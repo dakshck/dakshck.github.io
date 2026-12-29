@@ -117,14 +117,13 @@ fn Track(song: Listening, detailed: bool) -> impl IntoView {
             <div class="presence-actions">
                 {duration.filter(|_| !detailed).map(|length| view!{<span class="presence-duration">{length}</span>})}
                 <a class="presence-open" href=link aria-label=open_label.clone() data-tip=open_label rel="noreferrer" target="_blank">
-                    {detailed.then(||view!{<span>{if search {"Find track"} else {"Open track"}}</span>})}
+                    {(detailed || !spotify).then(||view!{<span>{if search {"Find track"} else {"Open track"}}</span>})}
                     {(spotify && !detailed).then(||view!{
                         <svg class="service-icon" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
                             <circle cx="12" cy="12" r="11"/>
                             <path fill="none" stroke="var(--background)" stroke-linecap="round" stroke-width="1.8" d="M5.2 8.8c4.3-1.3 9.4-1 13.7 1.1M6 12.3c3.8-1.1 8.1-.7 11.7 1M6.8 15.7c3.1-.8 6.6-.5 9.6.9"/>
                         </svg>
                     })}
-                    <svg class="open-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg>
                 </a>
             </div>
         </div>

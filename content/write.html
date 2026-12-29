@@ -23,7 +23,7 @@
     <h1>sign in</h1>
     <label><span class="sr-only">Username</span><input placeholder="username" name="username" autocomplete="username" required maxlength="128"></label>
     <label><span class="sr-only">Password</span><input placeholder="password" name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
-    <button class="ink">continue <span aria-hidden="true">→</span></button>
+    <button class="ink">continue</button>
   </form>
   <nav id="desk-nav" aria-label="Writing desk" hidden>
     <button type="button" data-view="library">Library</button>
@@ -42,6 +42,10 @@
     </div>
     <textarea name="title" class="writing-title" rows="1" aria-label="Title" placeholder="Title" maxlength="140" required></textarea>
     <textarea name="body" class="writing-body" rows="9" aria-label="Markdown body" placeholder="Write in Markdown…" maxlength="60000" required></textarea>
+    <details class="markdown-help"><summary>Markdown reference</summary>
+      <p>Use <code>##</code> and <code>###</code> for the section index, <code>**bold**</code> for emphasis, <code>&gt;</code> for quotations, and <code>---</code> on its own line for a divider.</p>
+      <p>Highlight words with <code>==highlight==</code>, <code>==red: text==</code>, or <code>==green: text==</code>. Start a quote with <code>&gt; [!TIP]</code> or <code>&gt; [!WARNING]</code> for a callout.</p>
+    </details>
     <div class="writing-foot">
       <output id="length"></output>
       <button id="withdraw" type="button" hidden>Unpublish</button>
@@ -57,7 +61,7 @@
         <label>Software<textarea name="software" rows="8" maxlength="3000" aria-describedby="software-groups"></textarea><small id="software-groups">Use a heading like # Windows rice to group apps.</small></label>
         <label>Gear<textarea name="gear" rows="6" maxlength="3000"></textarea></label>
       </div>
-      <button>Save changes →</button>
+      <button>Save changes</button>
       <output role="status"></output>
     </form>
   </details>

@@ -1,6 +1,6 @@
 const escape=value=>String(value || '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))
 function link(game,label) {
-  return game.url?'<a href="'+escape(game.url)+'">'+label+' <span aria-hidden="true">↗</span></a>':label
+  return game.url?'<a href="'+escape(game.url)+'">'+label+'</a>':label
 }
 export function gameShelf(items,compact) {
   if (compact) return items.filter(game=>game.status==='Finished').slice(0,2).map(game=>

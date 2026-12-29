@@ -51,9 +51,9 @@ pub fn render(repos: &Repositories, all: bool, live: bool) -> String {
         format!("Snapshot · {}", display_date(&repos.captured))
     };
     let link = if all {
-        r#"<a href="https://github.com/dakshck?tab=repositories">View on GitHub ↗</a>"#
+        r#"<a href="https://github.com/dakshck?tab=repositories">View on GitHub</a>"#
     } else {
-        r#"<a href="/projects/repos/">All repositories →</a>"#
+        r#"<a href="/projects/repos/">All repositories</a>"#
     };
     html.push_str(&format!(
         r#"</div><p class="snapshot-caption">{caption}{link}</p>"#

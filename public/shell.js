@@ -1,3 +1,4 @@
+import '/scroll.js'
 import '/tips.js'
 import {createAmbientPlayer} from '/ambient.js'
 const $ = (selector, scope = document) => scope.querySelector(selector)
@@ -76,22 +77,8 @@ document.addEventListener('visibilitychange', refreshRepositories)
 
 function currentPage(){
   const main=$('#main')
-  const contents=main.querySelector('.article-contents')
-  if (contents) {
-    contents.open=matchMedia('(min-width:1180px)').matches
-    const links=all('nav a',contents)
-    const headings=links.map(link=>document.getElementById(decodeURIComponent(link.hash.slice(1))))
-    const markSection=()=>{
-      const index=Math.max(0,headings.findLastIndex(h=>h && h.getBoundingClientRect().top<=innerHeight*.32))
-      links.forEach((link,i)=>i===index ? link.setAttribute('aria-current','location') : link.removeAttribute('aria-current'))
-    }
-    if (window.IntersectionObserver) {
-      const observer=new IntersectionObserver(markSection,{rootMargin:'0px 0px -68% 0px'})
-      headings.forEach(h=>h && observer.observe(h))
-      document.addEventListener('portfolio-leave',()=>observer.disconnect(),{once:true})
-    }
-    markSection()
-  }
+  const story=main.querySelector('.journal-article')
+  if (story) import('/reader.js').then(({setupReader})=>{if (story.isConnected) setupReader(story)})
   if ($('#reads-list,#projects .project-list,#my-setup')) {
     import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
   }
@@ -142,6 +129,9 @@ async function go(url,pop = false) {
     if (turn !== navigation) return
     document.dispatchEvent(new Event('portfolio-leave'))
     islands?.disconnect(); entrance?.disconnect()
+    $('.article-path')?.remove()
+    const path = $('.article-path',doc)
+    if (path) nav.before(path)
     $('#main').replaceWith(main)
     document.title = doc.title
     for (const selector of ['meta[name=description]','meta[name=robots]','meta[property="og:type"]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','link[rel=canonical]','script[type="application/ld+json"]']) {
@@ -291,10 +281,7 @@ function findCommands() {
       option.id='result-'+i
       option.setAttribute('role','option')
       option.setAttribute('aria-selected','false')
-      const glyph=document.createElement('span')
-      glyph.setAttribute('aria-hidden','true')
-      glyph.textContent=value.startsWith('https:')?'↗':value.includes('#')?'#':label==='Actions'?'◇':label==='Projects'?'{}':'/'
-      option.append(glyph,document.createTextNode(name))
+      option.textContent=name
       option.onpointermove=()=>highlight(i,false)
       option.onmousedown=e=>e.preventDefault()
       option.onclick=()=>runCommand(value)

@@ -44,7 +44,7 @@
   })
   apply()
   function startIntro() {
-    if (!location.hash && location.pathname==='/' && !reduce.matches && root.dataset.motion !== 'reduced') {
+    if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && location.pathname === '/' && !reduce.matches && root.dataset.motion !== 'reduced') {
       const lifetime = new AbortController()
       const {signal} = lifetime
       const stop = () => {
@@ -57,6 +57,7 @@
       }
       document.addEventListener('visibilitychange', stop, {signal})
       document.addEventListener('preferences-change', stop, {signal})
+      document.addEventListener('portfolio-leave', stop, {signal})
       document.addEventListener('animationend', event => {
         if (event.animationName === 'boot-first-frame') stop()
       }, {signal})

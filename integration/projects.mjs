@@ -31,7 +31,6 @@ export async function projectIndex(items) {
   indexTemplate ??= await readFile('.build/project-index.html','utf8')
   const rows=items.map(item=>`<article class="project-row" data-category="${escape(item.category)}">
     <div class="project-row-body"><div class="project-row-top"><h3><a href="${escape(item.href)}">${escape(item.title)}</a></h3></div>
-    <p>${escape(item.excerpt)}</p><div class="project-row-meta"><span>${escape(item.category)}</span></div></div>
-    <span class="project-open" aria-hidden="true">↗</span></article>`).join('')
+    <p>${escape(item.excerpt)}</p><div class="project-row-meta"><span>${escape(item.category)}</span></div></div></article>`).join('')
   return indexTemplate.replace('{{PROJECT_ROWS}}',()=>rows || '<p class="shelf-note">No projects published yet.</p>')
 }

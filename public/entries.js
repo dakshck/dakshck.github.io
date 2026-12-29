@@ -29,9 +29,7 @@ function project(item) {
   top.append(title)
   const meta=node('div','project-row-meta',item.category)
   body.append(top,node('p','',item.excerpt),meta)
-  const arrow=node('span','project-open','↗')
-  arrow.setAttribute('aria-hidden','true')
-  row.append(body,arrow)
+  row.append(body)
   return row
 }
 

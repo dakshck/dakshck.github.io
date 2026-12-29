@@ -2,8 +2,10 @@ import http from 'node:http'
 import {handle} from '../integration/content.mjs'
 import {storage} from '../integration/store.mjs'
 import {createClient} from '@libsql/client'
-// Opt in to a disposable local database. Preview never writes to the hosted store.
-const store=process.env.LOCAL_WRITING==='1'?storage(createClient({url:'file::memory:'})):null
+// Local previews never connect to the hosted database.
+const localDatabases={'1':'file::memory:',persist:'file:.local-writing.db'}
+const localUrl=localDatabases[process.env.LOCAL_WRITING]
+const store=typeof localUrl==='string'?storage(createClient({url:localUrl})):null
 import path from 'node:path'
 import {readFile,stat,access} from 'node:fs/promises'
 import {execFile} from 'node:child_process'

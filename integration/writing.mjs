@@ -165,17 +165,17 @@ function articleLayout(body) {
     body=body.slice(lead[0].length)
   }
   const links=[], used=new Set()
-  body=body.replace(/<h2>([\s\S]*?)<\/h2>/g,(heading,inline)=>{
+  body=body.replace(/<(h[23])>([\s\S]*?)<\/\1>/g,(heading,tag,inline)=>{
     const label=text(inline).trim()
     if (!label) return heading
     const base=label.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'section'
     let id='section-'+base, n=1
     while (used.has(id)) id='section-'+base+'-'+(++n)
     used.add(id)
-    links.push('<li><a href="#'+id+'">'+escape(label)+'</a></li>')
-    return '<h2 id="'+id+'">'+inline+'</h2>'
+    links.push('<li'+(tag==='h3'?' class="subsection"':'')+'><a href="#'+id+'">'+escape(label)+'</a></li>')
+    return '<'+tag+' id="'+id+'">'+inline+'</'+tag+'>'
   })
-  const contents=links.length>1?'<details class="article-contents"><summary>Sections <span>'+links.length+'</span></summary><nav aria-label="Article sections"><ol>'+links.join('')+'</ol></nav></details>':''
+  const contents=links.length?'<details open class="article-contents"><summary>Sections <span class="section-position">'+links.length+'</span></summary><nav aria-label="Article sections"><ol>'+links.join('')+'</ol></nav></details>':''
   return {introduction,body:'<div class="article-body">'+contents+'<div class="story-text">'+body+'</div></div>'}
 }
 export async function page(entry) {
@@ -190,6 +190,10 @@ export async function page(entry) {
   const url = home + pathFor(entry)
   const read = entry.kind==='read'
   const title = escape(entry.title)
+  const articleHeader = read ? header.replace('<template id="article-path-slot"></template>',
+    '<nav class="article-path" aria-label="Breadcrumb"><a class="wordmark" href="/">dakshck</a>' +
+    '<span aria-hidden="true">/</span><a href="/reads/">reads</a><span aria-hidden="true">/</span>' +
+    '<span aria-current="page" title="' + title + '">' + title + '</span></nav>') : header
   const description = escape(entry.excerpt)
   const time = new Date(entry.published)
   const date = time.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Kolkata'})
@@ -211,16 +215,17 @@ export async function page(entry) {
     <script type="application/ld+json">${data}</script>
     <link rel="icon" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/site.css">
     <script src="/preferences.js"></script><script src="/shell.js" type="module"></script>
-    </head><body>${boot}<a class="skip-link" href="#main">Skip to content</a>${header}
+    </head><body>${boot}<a class="skip-link" href="#main">Skip to content</a>${articleHeader}
     <div class="site-shell"><main id="main" tabindex="-1"><article class="story${read?' journal-article':''}">
-      <a class="back-index" href="${read?'/reads/':'/projects/'}">← ${read?'Reads':'Projects'}</a>
+      ${read?'<div class="reading-progress" aria-hidden="true"></div>':'<a class="back-index" href="/projects/">All projects</a>'}
       <h1>${title}</h1>
       ${article.introduction}
       ${read && entry.tags?.length ? '<p class="story-topics">'+entry.tags.map(escape).join(' · ')+'</p>' : ''}
-      <div class="story-credit"><a href="/about/"><img src="/images/daksh.webp" alt="" width="32" height="32">Daksh Chordiya</a>
-        <span>${entry.medium?'Medium · ':''}${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span></div>
+      <div class="story-credit"><a href="/about/">${read?'':'<img src="/images/daksh.webp" alt="" width="32" height="32">'}Daksh Chordiya</a>
+        <span>${entry.medium?'Medium · ':''}${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span>
+        ${read?'<label class="reader-accents" title="Color accents"><input type="checkbox" aria-label="Color accents" checked></label>':''}</div>
       ${article.body}
-      ${read?'<a class="back-index article-end" href="/reads/">All reads →</a>':''}
+      ${read?'<a class="back-index article-end" href="/reads/">All reads</a>':''}
     </article></main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
     ${music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
 }

@@ -183,15 +183,6 @@ fn main() -> Result<()> {
     let mut pages = Vec::new();
     let listener = env::var("LISTENBRAINZ_USERNAME").unwrap_or_else(|_| "dakshck".into());
     let webhook = env::var("SCROBBLER_WEBHOOK_SECRET").is_ok_and(|key| key.len() >= 32);
-    let hours = (0..24)
-        .map(|hour| {
-            if (17..21).contains(&hour) {
-                r#"<i class="contact-hour"></i>"#
-            } else {
-                "<i></i>"
-            }
-        })
-        .collect::<String>();
     let recent = &cal.days[cal.days.len().saturating_sub(30)..];
     let peak = recent.iter().map(|day| day.count).max().unwrap_or(1).max(1);
     let ring = recent.iter().enumerate().map(|(i, day)| {
@@ -244,7 +235,6 @@ fn main() -> Result<()> {
             )
             .replace("{{SETUP}}", &setup_html)
             .replace("{{RING}}", &ring)
-            .replace("{{HOURS}}", &hours)
             .replace("{{LISTENER}}", &escape(&listener))
             .replace("{{WEBHOOK}}", if webhook { "on" } else { "off" })
             .replace("{{CALENDAR}}", &calendar::render(&cal, "Snapshot"));

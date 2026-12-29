@@ -1,9 +1,12 @@
 const puneTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
 })
-const contactStart = 17
-const contactEnd = 21
-const isContactHour = hour => hour >= contactStart && hour < contactEnd
+const puneDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone:'Asia/Kolkata', weekday:'short', day:'numeric', month:'short'
+})
+const visitorRange = new Intl.DateTimeFormat(undefined, {
+  weekday:'short', hour:'numeric', minute:'2-digit', timeZoneName:'short'
+})
 
 function updateRing(avatar) {
   const days = Array.from(document.querySelectorAll('.heat-cell')).slice(-30)
@@ -46,19 +49,28 @@ export function setupHero() {
   const portrait = avatar.querySelector('button')
   const tip = avatar.querySelector('#activity-tip')
   const clock = location.querySelector('time')
-  const hours = location.querySelector('.local-hours')
+  const dial = location.querySelector('.local-dial')
+  const date = location.querySelector('.local-date')
+  const visitor = location.querySelector('.visitor-hours')
   const controller = new AbortController()
   const options = {signal: controller.signal}
 
   function tick() {
     const now = new Date()
     const [hour, minute] = puneTime.format(now).split(':').map(Number)
+    location.classList.toggle('in-hours', hour >= 17 && hour < 21)
     clock.dateTime = now.toISOString()
     clock.textContent = (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' am' : ' pm')
-    location.querySelector('summary').setAttribute('aria-label', 'Pune, ' + clock.textContent + ' IST. Contact hours')
-    location.classList.toggle('in-hours', isContactHour(hour))
-    hours.querySelector('.current-hour')?.classList.remove('current-hour')
-    hours.children[hour].classList.add('current-hour')
+    date.textContent = puneDate.format(now) + ' · UTC+05:30'
+    dial.style.setProperty('--hour-angle', ((hour % 12) * 30 + minute / 2) + 'deg')
+    dial.style.setProperty('--minute-angle', (minute * 6) + 'deg')
+    dial.hidden = false
+    // Both endpoints use the current calendar date in Pune, even across midnight in the visitor's zone.
+    const puneDay = new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10)
+    const start = new Date(puneDay + 'T17:00:00+05:30')
+    const end = new Date(puneDay + 'T21:00:00+05:30')
+    visitor.hidden = start.getTimezoneOffset() === -330 && end.getTimezoneOffset() === -330
+    if (!visitor.hidden) visitor.textContent = visitorRange.formatRange(start, end) + ' for you'
   }
   tick()
   const timer = setInterval(tick, 15000)
@@ -82,7 +94,7 @@ export function setupHero() {
   function showTip(show) {
     tip.hidden = !show
     portrait.setAttribute('aria-expanded', String(show))
-    if (show) { location.open = false; avatar.closest('.introduction').querySelector('.hero-links').open = false }
+    if (show) avatar.closest('.introduction').querySelector('.hero-links').open = false
   }
   let pinned = false
   const hide = () => { pinned=false; showTip(false) }
@@ -98,7 +110,6 @@ export function setupHero() {
   }, options)
   tip.addEventListener('click',hide,options)
   function dismiss(event) {
-    if (!location.contains(event.target)) location.open = false
     if (!avatar.contains(event.target)) hide()
   }
   document.addEventListener('pointerdown', dismiss, options)
