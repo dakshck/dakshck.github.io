@@ -209,7 +209,7 @@ test('article lead and section links work without client scripting',async t=>{
     body:'First paragraph.\n\n## A heading\n\nOne.\n\n### More detail\n\nTwo.\n\n## A heading\n\nThree.'})).json()
   const doc=JSDOM.fragment(await (await get(article.href)).text())
   assert.equal(doc.querySelector('.article-path [aria-current]').textContent,'Notes on files')
-  assert.deepEqual([...doc.querySelectorAll('.article-path a')].map(a=>a.getAttribute('href')),['/','/reads/'])
+  assert.deepEqual([...doc.querySelectorAll('.article-path a')].map(a=>a.getAttribute('href')),['/reads/'])
   assert.equal(doc.querySelectorAll('.reading-progress').length,1)
   assert.equal(doc.querySelector('.story-lead').textContent,'First paragraph.')
   assert.doesNotMatch(doc.querySelector('.story-text').textContent,/First paragraph/)
@@ -217,7 +217,8 @@ test('article lead and section links work without client scripting',async t=>{
   assert.equal(new Set(ids).size,3)
   assert.deepEqual(ids.map(id=>doc.getElementById(id)?.tagName),['H2','H3','H2'])
   assert.ok(doc.querySelector('.article-contents .subsection a'))
-  assert.ok(doc.querySelector('.reader-accents input[aria-label="Color accents"]').checked)
+  assert.equal(doc.querySelector('.reader-accents input[aria-label="mono"]').checked,false)
+  assert.equal(doc.querySelector('.after-reading').dataset.currentRead,article.href)
 })
 
 test('pasted Markdown from Medium renders block structure and leaves metadata out of previews',()=>{

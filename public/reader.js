@@ -12,9 +12,9 @@ export function setupReader(article) {
   const counter=contents?.querySelector('summary span')
   const accents=article.querySelector('.reader-accents input')
   if (accents) {
-    try { accents.checked=localStorage.getItem('dakshck-reader-accents')!=='off' } catch {}
+    try { accents.checked=localStorage.getItem('dakshck-reader-accents')==='off' } catch {}
     accents.addEventListener('change',()=>{
-      try { localStorage.setItem('dakshck-reader-accents',accents.checked?'on':'off') } catch {}
+      try { localStorage.setItem('dakshck-reader-accents',accents.checked?'off':'on') } catch {}
     })
   }
   const desktop=matchMedia('(min-width:1180px)')
@@ -41,7 +41,8 @@ export function setupReader(article) {
   function resize() {
     if (contents && desktop.matches) {
       // A tall index travels with the page until its final link fits on screen.
-      const top = Math.min(24,innerHeight - contents.offsetHeight - 24)
+      const space = innerHeight - contents.offsetHeight
+      const top = space >= 48 ? space / 2 : space - 24
       contents.style.setProperty('--index-top',top + 'px')
     }
     scrollLimit = Math.max(0,document.scrollingElement.scrollHeight - innerHeight)

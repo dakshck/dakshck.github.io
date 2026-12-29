@@ -191,7 +191,7 @@ export async function page(entry) {
   const read = entry.kind==='read'
   const title = escape(entry.title)
   const articleHeader = read ? header.replace('<template id="article-path-slot"></template>',
-    '<nav class="article-path" aria-label="Breadcrumb"><a class="wordmark" href="/">dakshck</a>' +
+    '<nav class="article-path" aria-label="Breadcrumb">' +
     '<span aria-hidden="true">/</span><a href="/reads/">reads</a><span aria-hidden="true">/</span>' +
     '<span aria-current="page" title="' + title + '">' + title + '</span></nav>') : header
   const description = escape(entry.excerpt)
@@ -223,9 +223,10 @@ export async function page(entry) {
       ${read && entry.tags?.length ? '<p class="story-topics">'+entry.tags.map(escape).join(' · ')+'</p>' : ''}
       <div class="story-credit"><a href="/about/">${read?'':'<img src="/images/daksh.webp" alt="" width="32" height="32">'}Daksh Chordiya</a>
         <span>${entry.medium?'Medium · ':''}${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span>
-        ${read?'<label class="reader-accents" title="Color accents"><input type="checkbox" aria-label="Color accents" checked></label>':''}</div>
+        ${read?'<label class="reader-accents"><span>mono</span><input type="checkbox" aria-label="mono"></label>':''}</div>
       ${article.body}
-      ${read?'<a class="back-index article-end" href="/reads/">All reads</a>':''}
-    </article></main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
+    </article>
+    ${read?'<div class="after-reading" data-current-read="'+escape(pathFor(entry))+'"><section class="other-reads" aria-label="More to read" hidden><h2>More to read</h2><ul></ul></section><a class="back-index" href="/reads/">All reads</a></div>':''}
+    </main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
     ${music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
 }

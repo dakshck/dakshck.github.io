@@ -79,7 +79,7 @@ function currentPage(){
   const main=$('#main')
   const story=main.querySelector('.journal-article')
   if (story) import('/reader.js').then(({setupReader})=>{if (story.isConnected) setupReader(story)})
-  if ($('#reads-list,#projects .project-list,#my-setup')) {
+  if ($('#reads-list,#projects .project-list,#my-setup,.after-reading')) {
     import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
   }
   stopPresence?.()
@@ -127,10 +127,19 @@ async function go(url,pop = false) {
     const main = $('#main',doc)
     if (!main) throw Error()
     if (turn !== navigation) return
+    const oldPath = $('.article-path')
+    const path = $('.article-path',doc)
+    const headerChanges = Boolean(oldPath || path)
+    const motionAllowed = () => root.dataset.motion === 'full' && !matchMedia('(prefers-reduced-motion:reduce)').matches
+    const outgoing = oldPath || nav
+    if (headerChanges && motionAllowed() && outgoing.getClientRects().length) {
+      const fade = outgoing.animate([{opacity:1},{opacity:0}],{duration:190,easing:'ease-in'})
+      await fade.finished.catch(()=>{})
+      if (turn !== navigation) return
+    }
     document.dispatchEvent(new Event('portfolio-leave'))
     islands?.disconnect(); entrance?.disconnect()
-    $('.article-path')?.remove()
-    const path = $('.article-path',doc)
+    oldPath?.remove()
     if (path) nav.before(path)
     $('#main').replaceWith(main)
     document.title = doc.title
@@ -141,6 +150,10 @@ async function go(url,pop = false) {
     }
     if (!pop) history.pushState(null,'',url)
     currentPage()
+    const incoming = path || nav
+    if (headerChanges && motionAllowed() && incoming.getClientRects().length) {
+      incoming.animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'})
+    }
     main.focus({preventScroll:true})
     const anchor = document.getElementById(decodeURIComponent(url.hash.slice(1)))
     if (anchor) anchor.scrollIntoView(); else window.scrollTo({top:0,behavior:'instant'})

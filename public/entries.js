@@ -164,8 +164,33 @@ function watchReads(reads) {
   void refresh()
 }
 
+function suggestReads(container) {
+  const section=container.querySelector('.other-reads')
+  const collected=new Map()
+  async function addSource(kind) {
+    const items=await fetchItems(kind)
+    if (!container.isConnected) return
+    for (const item of items) {
+      if (item.href !== container.dataset.currentRead && /^\/reads\/[a-z0-9-]+\/$/.test(item.href)) collected.set(item.href,item)
+    }
+    const latest=[...collected.values()].sort((a,b)=>b.published-a.published).slice(0,3)
+    const list=section.querySelector('ul')
+    list.replaceChildren(...latest.map(item=>{
+      const li=node('li'), link=node('a')
+      link.href=item.href
+      link.append(node('span','',item.title),node('small','',item.minutes+' min read'))
+      li.append(link)
+      return li
+    }))
+    section.hidden=!latest.length
+  }
+  return Promise.allSettled(['read','medium'].map(addSource))
+}
+
 export async function loadEntries(main) {
   if (!main.isConnected) return
+  const after=main.querySelector('.after-reading')
+  if (after) return suggestReads(after)
   const setup=main.querySelector('#my-setup')
   if (setup) loadSetup(setup).catch(()=>{})
   const games=main.querySelector('[data-games]')
