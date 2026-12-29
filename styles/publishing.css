@@ -141,7 +141,7 @@
 .story-text :is(.hljs-title,.hljs-attr,.hljs-type,.hljs-name) { color:var(--code-title); }
 .story-text .hljs-comment { color:var(--muted-foreground); }
 
-.journal-article { max-width:60ch; margin-block:clamp(40px,8vh,84px) 64px; }
+.journal-article { max-width:60ch; margin-block:calc(clamp(40px,8vh,84px) + clamp(12px,2vw,28px)) clamp(28px,4.5vh,44px); }
 .journal-article h1 { max-width:26ch; font:570 clamp(1.72rem,3.5vw,2rem)/1.15 var(--font-sans); letter-spacing:-.036em; margin:0 0 16px; }
 .story-lead { max-width:56ch; margin:0 0 20px; color:var(--muted-foreground); font:400 1rem/1.65 var(--font-sans); text-wrap:pretty; }
 .story-topics { color:var(--muted-foreground); font:.72rem/1.6 var(--font-mono); margin:0 0 12px; }
@@ -166,10 +166,12 @@
 .journal-article .story-text { font-size:.96rem; line-height:1.75; color:color-mix(in srgb,var(--foreground) 86%,var(--background)); }
 .journal-article .story-text :is(h2,h3,strong) { color:var(--foreground); }
 .journal-article .story-text h2 { font-size:1.25rem; scroll-margin-top:2rem; }
-.after-reading { width:min(100%,60ch); margin:0 auto 4rem; border-top:1px solid var(--border); padding-top:1.3rem; }
-.after-reading > .back-index { display:inline-block; padding-block:8px; }
-.other-reads h2 { font-size:1.1rem; margin:.4rem 0 1rem; }
-.other-reads ul { padding:0; margin:0 0 1rem; list-style:none; }
+.after-reading, body:has(.journal-article) .site-footer { width:min(100%,60ch); margin-inline:auto; }
+.after-heading { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; }
+.after-heading h2 { font-size:1.1rem; }
+.after-heading .back-index { padding-block:6px; }
+.other-reads { padding:0; margin:.25rem 0 0; list-style:none; }
+body:has(.journal-article) .site-footer { margin-top:clamp(20px,3vh,30px); padding-block:20px 28px; }
 .other-reads li + li { border-top:1px solid var(--border); }
 .other-reads a { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; padding:12px 0; }
 .other-reads a:hover span, .other-reads a:focus-visible span { text-decoration:underline; text-underline-offset:.22em; }

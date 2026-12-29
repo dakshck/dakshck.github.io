@@ -165,7 +165,8 @@ function watchReads(reads) {
 }
 
 function suggestReads(container) {
-  const section=container.querySelector('.other-reads')
+  const list=container.querySelector('.other-reads')
+  const heading=container.querySelector('h2')
   const collected=new Map()
   async function addSource(kind) {
     const items=await fetchItems(kind)
@@ -174,7 +175,6 @@ function suggestReads(container) {
       if (item.href !== container.dataset.currentRead && /^\/reads\/[a-z0-9-]+\/$/.test(item.href)) collected.set(item.href,item)
     }
     const latest=[...collected.values()].sort((a,b)=>b.published-a.published).slice(0,3)
-    const list=section.querySelector('ul')
     list.replaceChildren(...latest.map(item=>{
       const li=node('li'), link=node('a')
       link.href=item.href
@@ -182,7 +182,7 @@ function suggestReads(container) {
       li.append(link)
       return li
     }))
-    section.hidden=!latest.length
+    heading.hidden=list.hidden=!latest.length
   }
   return Promise.allSettled(['read','medium'].map(addSource))
 }

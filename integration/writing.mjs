@@ -226,7 +226,7 @@ export async function page(entry) {
         ${read?'<label class="reader-accents"><span>mono</span><input type="checkbox" aria-label="mono"></label>':''}</div>
       ${article.body}
     </article>
-    ${read?'<div class="after-reading" data-current-read="'+escape(pathFor(entry))+'"><section class="other-reads" aria-label="More to read" hidden><h2>More to read</h2><ul></ul></section><a class="back-index" href="/reads/">All reads</a></div>':''}
+    ${read?'<div class="after-reading" data-current-read="'+escape(pathFor(entry))+'"><div class="after-heading"><h2 hidden>More to read</h2><a class="back-index" href="/reads/">All reads</a></div><ul class="other-reads" aria-label="Suggested articles" hidden></ul></div>':''}
     </main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
     ${music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
 }
