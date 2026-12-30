@@ -58,7 +58,7 @@ function enhance() {
   if (window.IntersectionObserver) {
     islands = new IntersectionObserver(entries => {
       for (const e of entries) if (e.isIntersecting) {islands.unobserve(e.target); mount(e.target)}
-    }, {rootMargin:'400px'})
+    }, {rootMargin:'200px'})
   }
   all('#byte-app,#spotify-app,#archive-app,#calendar-app,#repos-app').forEach(el => islands ? islands.observe(el) : mount(el))
 }
@@ -79,7 +79,7 @@ function currentPage(){
   const main=$('#main')
   const story=main.querySelector('.journal-article')
   if (story) import('/reader.js').then(({setupReader})=>{if (story.isConnected) setupReader(story)})
-  if ($('#reads-list,#projects .project-list,#my-setup,.after-reading')) {
+  if ($('#reads-list,#home-reads-list,#projects .project-list,#my-setup,.after-reading')) {
     import('/entries.js').then(m=>m.loadEntries(main)).catch(()=>{})
   }
   stopPresence?.()
@@ -107,8 +107,8 @@ function currentPage(){
   }
   if(root.dataset.wasm==='ready') enhance()
   else if(hosts.length && window.IntersectionObserver){
-    bootObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadRust()},{rootMargin:'800px'})
-    hosts.forEach(el=>bootObserver.observe(el))
+    bootObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadRust()},{rootMargin:'200px'})
+    document.fonts.ready.then(()=>{if(main.isConnected) hosts.forEach(el=>bootObserver.observe(el))})
   }else if(hosts.length) loadRust()
   motion()
 }
@@ -140,7 +140,7 @@ async function go(url,pop = false) {
     document.dispatchEvent(new Event('portfolio-leave'))
     islands?.disconnect(); entrance?.disconnect()
     oldPath?.remove()
-    if (path) nav.before(path)
+    if (path) $('.header-identity').append(path)
     $('#main').replaceWith(main)
     document.title = doc.title
     for (const selector of ['meta[name=description]','meta[name=robots]','meta[property="og:type"]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','link[rel=canonical]','script[type="application/ld+json"]']) {

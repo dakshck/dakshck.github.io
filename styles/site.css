@@ -277,9 +277,11 @@ html[data-theme=light] { --disc-entry-angle:180deg; --theme-reveal-start:inset(0
 .page-intro .page-kicker { justify-content:flex-start; gap:12px; margin-bottom:46px; }
 .page-intro > p { max-width:640px; font-size:1.0625rem; color:var(--muted-foreground); margin-top:20px; line-height:1.8; }
 .archive-controls { margin-top:2px; }
-.search-field { display:flex; align-items:center; gap:12px; padding:0 15px; height:51px; background:var(--surface); border:1px solid var(--border); border-radius:7px; color:var(--muted-foreground); }
-.search-field:focus-within { border-color:var(--ring); box-shadow:0 0 0 2px var(--subtle); }
-.search-field input { width:100%; min-width:0; background:transparent; border:0; outline:none; font-size:.9375rem; color:var(--foreground); }
+.search-field { display:flex; align-items:center; gap:12px; padding:0; min-height:48px; background:transparent; border:0; border-bottom:1px solid var(--input); border-radius:0; color:var(--muted-foreground); }
+.search-field:focus-within { border-color:var(--foreground); box-shadow:inset 0 -1px var(--foreground); }
+.search-field input { width:100%; min-width:0; padding:10px 0; background:transparent; border:0; outline:none; font-size:1rem; color:var(--foreground); }
+.search-field button { flex:none; width:32px; min-height:36px; font-size:1.2rem; }
+@media(forced-colors:active) { .search-field:focus-within { border-bottom:2px solid Highlight; } }
 .search-field input::placeholder { color:var(--muted-foreground); }
 .search-field input::-webkit-search-cancel-button { display:none; }
 .archive-tabs { margin-top:23px; gap:8px; }
@@ -411,7 +413,7 @@ details[open] .details-chevron { transform:rotate(180deg); }
   .contact-section { margin-top:47px; } .contact-section h2 { font-size:1.75rem; } .contact-actions { flex-wrap:wrap; gap:18px; } .email-link { font-size:1.0625rem; }
   .site-footer { margin-top:52px; padding-top:24px; } .footer-links { gap:19px; } .footer-fineprint { flex-direction:column; font-size:.6875rem; gap:8px; }
   .page-intro { padding:25px 0 29px; } .page-intro .page-kicker { margin-bottom:32px; } .page-intro > p { font-size:1rem; margin-top:17px; }
-  .search-field { padding:0 11px; gap:9px; } .search-field input { font-size:.8125rem; } .archive-tabs { gap:3px; } .archive-tabs button { font-size:.75rem; padding-right:10px; }
+  .search-field { gap:9px; } .archive-tabs { gap:3px; } .archive-tabs button { font-size:.75rem; padding-right:10px; }
   .archive-note { padding:20px; margin-top:30px; } .learning-legend { font-size:.6875rem; gap:12px; }
   .roadmap-stage summary { display:grid; grid-template-columns:23px 1fr 18px; gap:8px 9px; padding:22px 0; } .stage-title { font-size:1rem; } .stage-summary { font-size:.8125rem; } .stage-number { font-size:.6875rem; }
   .stage-status { grid-column:2; justify-self:start; grid-row:2; margin-top:2px; font-size:.6875rem; } .details-chevron { grid-column:3; grid-row:1; }

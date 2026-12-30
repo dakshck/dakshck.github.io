@@ -33,10 +33,49 @@ function project(item) {
   return row
 }
 
-async function fetchItems(kind) {
-  const response=await fetch('/api/content/?kind='+kind,{signal:AbortSignal.timeout(9000)})
-  if (!response.ok) throw Error()
-  return (await response.json()).items
+const pendingItems=new Map()
+function fetchItems(kind) {
+  if (!pendingItems.has(kind)) {
+    const request=fetch('/api/content/?kind='+kind,{signal:AbortSignal.timeout(9000)})
+      .then(response=>{
+        if (!response.ok) throw Error('Could not load '+kind)
+        return response.json()
+      })
+      .then(data=>data.items)
+      .finally(()=>pendingItems.delete(kind))
+    pendingItems.set(kind,request)
+  }
+  return pendingItems.get(kind)
+}
+
+async function homeReads(list) {
+  const section=list.closest('.home-reads')
+  const count=section.querySelector('.home-read-count')
+  const status=section.querySelector('.home-reads-status')
+  const month=new Intl.DateTimeFormat('en-US',{month:'short',year:'2-digit',timeZone:'Asia/Kolkata'})
+  try {
+    const items=await fetchItems('read')
+    if (!list.isConnected) return
+    const latest=items.sort((a,b)=>b.published-a.published)
+    list.replaceChildren(...latest.slice(0,4).map(item=>{
+      const li=node('li'), link=node('a')
+      const time=node('time','',month.format(item.published))
+      time.dateTime=new Date(item.published).toISOString()
+      link.href=item.href
+      link.append(time,node('span','',item.title))
+      li.append(link)
+      return li
+    }))
+    count.textContent=String(latest.length)
+    count.setAttribute('aria-label',latest.length+' articles')
+    count.hidden=false
+    status.hidden=latest.length>0
+    status.textContent='New writing will appear here.'
+  } catch {
+    status.textContent='Articles couldn’t load. Open All reads to try again.'
+  } finally {
+    list.removeAttribute('aria-busy')
+  }
 }
 
 async function loadSetup(container) {
@@ -74,7 +113,6 @@ async function loadSetup(container) {
 }
 
 function watchReads(reads) {
-  const sources={read:[],medium:[]}
   const controls=reads.parentElement
   const search=controls.querySelector('#read-search')
   const tools=search.closest('.reads-tools')
@@ -120,35 +158,20 @@ function watchReads(reads) {
     for(const chip of topics.children) chip.setAttribute('aria-pressed',String(chip===button))
     display()
   })
-  // Only public Medium summaries are stored in this browser tab.
-  const cacheKey='dakshck:reads:medium:v1'
-  try {
-    const saved=JSON.parse(sessionStorage.getItem(cacheKey))
-    if (Array.isArray(saved?.items) && Date.now()-saved.at<86400000) {
-      sources.medium=saved.items.filter(item=>typeof item.title==='string' &&
-        /^\/reads\/[a-z0-9-]+\/$/.test(item.href) && Number.isFinite(item.published))
-      if (sources.medium.length) {items=sources.medium;updateTopics();display()}
-    }
-  } catch { /* Storage may be disabled. */ }
   let busy=false, previous, last=0
   async function refresh() {
     if (busy || document.hidden || Date.now()-last<10000 || !reads.isConnected) return
     busy=true
     last=Date.now()
-    const result=await Promise.allSettled(Object.keys(sources).map(async key=>{
-      sources[key]=await fetchItems(key)
-      if (key==='medium') {
-        try {sessionStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),items:sources.medium}))} catch {}
-      }
-    }))
+    try {
+      items=(await fetchItems('read')).sort((a,b)=>b.published-a.published)
+      failed=false
+    } catch { failed=true }
     busy=false
     if (!reads.isConnected) return
-    const sorted=[...sources.read,...sources.medium].sort((a,b)=>b.published-a.published)
-    failed=result.some(r=>r.status==='rejected')
-    const key=JSON.stringify(sorted.length?sorted:failed)
+    const key=JSON.stringify(items.length?items:failed)
     if (key!==previous) {
       previous=key
-      items=sorted
       updateTopics()
       display()
     }
@@ -164,17 +187,14 @@ function watchReads(reads) {
   void refresh()
 }
 
-function suggestReads(container) {
+async function suggestReads(container) {
   const list=container.querySelector('.other-reads')
   const heading=container.querySelector('h2')
-  const collected=new Map()
-  async function addSource(kind) {
-    const items=await fetchItems(kind)
+  try {
+    const items=await fetchItems('read')
     if (!container.isConnected) return
-    for (const item of items) {
-      if (item.href !== container.dataset.currentRead && /^\/reads\/[a-z0-9-]+\/$/.test(item.href)) collected.set(item.href,item)
-    }
-    const latest=[...collected.values()].sort((a,b)=>b.published-a.published).slice(0,3)
+    const latest=items.filter(item=>item.href!==container.dataset.currentRead)
+      .sort((a,b)=>b.published-a.published).slice(0,3)
     list.replaceChildren(...latest.map(item=>{
       const li=node('li'), link=node('a')
       link.href=item.href
@@ -183,13 +203,14 @@ function suggestReads(container) {
       return li
     }))
     heading.hidden=list.hidden=!latest.length
-  }
-  return Promise.allSettled(['read','medium'].map(addSource))
+  } catch { /* The All reads link remains available. */ }
 }
 
 export async function loadEntries(main) {
   if (!main.isConnected) return
-  const after=main.querySelector('.after-reading')
+  const home=main.querySelector('#home-reads-list')
+  if (home) void homeReads(home)
+  const after=main.querySelector('.after-reading[data-current-read]')
   if (after) return suggestReads(after)
   const setup=main.querySelector('#my-setup')
   if (setup) loadSetup(setup).catch(()=>{})

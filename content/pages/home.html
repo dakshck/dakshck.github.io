@@ -69,10 +69,14 @@
   <a class="text-link" href="/projects/">All projects <span class="count" hidden></span></a>
 </div>
 <div class="project-list" aria-busy="true"></div>
-<div class="journal-shelf">
-  <h3>From the journal</h3>
-  <a class="text-link" href="/reads/">Browse reads</a>
-</div>
+<section class="home-reads" aria-labelledby="home-reads-heading">
+  <div class="home-reads-heading">
+    <h2 id="home-reads-heading">Reads <span class="home-read-count" hidden></span></h2>
+    <a class="text-link" href="/reads/">All reads</a>
+  </div>
+  <ul id="home-reads-list" aria-busy="true"></ul>
+  <p class="home-reads-status" role="status">Loading articles…</p>
+</section>
 <section class="contribution" aria-labelledby="calendar-title"><div class="contribution-heading"><h3 id="calendar-title">GitHub contributions</h3>
 <div class="snake-actions"><button class="snake-action" type="button" hidden>start</button><button class="snake-toggle" type="button" aria-pressed="false" aria-controls="snake-stage" hidden><span>snake</span></button></div></div>
 <div id="calendar-app">{{CALENDAR}}</div>

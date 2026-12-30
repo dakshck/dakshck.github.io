@@ -6,10 +6,22 @@ A terminal task manager written in C. Add tasks, mark them complete, and pick up
 
 ## How it works
 
-Each task has an ID, a title and a completion flag. Taskman keeps the tasks in a dynamically allocated array. When the array fills up, it doubles its capacity with `realloc`. Deleting a task moves the remaining records down one place.
+Each task has an **ID, a title and a completion flag**. The terminal menu lets you add tasks and mark them complete.
 
-Between sessions, Taskman stores the three fields in `tasklog.txt`, separated by pipes. On startup it reads the file back into memory.
+Taskman keeps the records in a dynamically allocated array. When the array fills up, it doubles its capacity with `realloc`. Deleting a task moves the remaining records down one place.
 
-The menu, input handling, task operations and file storage each have their own source files. CMake builds them into one executable.
+## Keeping tasks between sessions
+
+Taskman writes those three fields to `tasklog.txt`, separated by pipes. On startup, it reads the file back into memory so you can continue with the same list.
+
+> The list exists in memory while the program runs. The file is what carries it into the next session.
+
+## Organising the program
+
+The menu, input handling, task operations and file storage each have their own source files. **CMake** builds them into one executable.
+
+That structure gave me a small project in which to work with arrays, allocation, file I/O and the boundaries between source files.
+
+## Source
 
 [Source on GitHub](https://github.com/dakshck/taskman)

@@ -5,9 +5,49 @@ import {JSDOM} from 'jsdom'
 import {createClient} from '@libsql/client'
 import {handle} from '../integration/content.mjs'
 import {storage} from '../integration/store.mjs'
-import {parseMedium,render,digest} from '../integration/writing.mjs'
+import {render,digest} from '../integration/writing.mjs'
 
 const url='https://test.invalid'
+
+test('reads and sitemap avoid Medium requests and former imported links redirect',async t=>{
+  let requests=0
+  t.mock.method(globalThis,'fetch',async()=>{requests++;throw Error('Unexpected network request')})
+  const get=path=>handle(new Request(url+path),null,{})
+  for (const kind of ['read','medium']) {
+    const response=await get('/api/content/?kind='+kind)
+    assert.equal(response.status,200)
+    assert.deepEqual((await response.json()).items,[])
+  }
+  assert.doesNotMatch(await (await get('/entries.xml')).text(),/medium|\/reads\//)
+  const former=await get('/reads/26-in-retrospect-e7e8ed35d8d6/')
+  assert.equal(former.status,302)
+  assert.equal(former.headers.get('location'),'https://medium.com/p/e7e8ed35d8d6')
+  assert.equal((await get('/reads/an-unknown-post/')).status,404)
+  assert.equal(requests,0)
+})
+
+test('reading time uses rendered words',()=>{
+  assert.equal(digest(render('word '.repeat(2600))).minutes,12)
+})
+
+test('project copy updates untouched imports once and preserves edits and deletions',async t=>{
+  const client=createClient({url:'file::memory:'})
+  t.after(()=>client.close())
+  await storage(client).list('project')
+  await client.batch([
+    {sql:'UPDATE portfolio_entries SET body=?,updated=? WHERE slug=?',args:['Old default',Date.UTC(2026,11,24),'taskman']},
+    {sql:'UPDATE portfolio_entries SET body=? WHERE slug=?',args:['My edited Filepeek notes','filepeek']},
+    "DELETE FROM portfolio_entries WHERE slug='glint-studio'",
+    "DELETE FROM portfolio_migrations WHERE name='project-reading-v2'"
+  ],'write')
+  const restarted=storage(client)
+  const taskman=await restarted.entry('project','taskman')
+  assert.match(taskman.body,/## Keeping tasks between sessions/)
+  assert.equal((await restarted.entry('project','filepeek')).body,'My edited Filepeek notes')
+  assert.equal(await restarted.entry('project','glint-studio'),undefined)
+  assert.equal((await storage(client).entry('project','taskman')).updated,taskman.updated)
+})
+
 function app(t) {
   const client=createClient({url:'file::memory:'})
   t.after(()=>client.close())
@@ -25,7 +65,7 @@ function app(t) {
     assert.match(result.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/)
     cookie=result.headers.get('set-cookie').split(';')[0]
   }
-  const get=path=>handle(new Request(url+path),db,env,async()=>[])
+  const get=path=>handle(new Request(url+path),db,env)
   return {login,post,get,env,restart:()=>{db=storage(client)}}
 }
 
@@ -91,18 +131,6 @@ test('the game library can be added to, edited and cleared across restarts',asyn
   assert.equal((await post('save-games',{...saved.games,items:[]})).status,200)
   assert.deepEqual((await (await get(endpoint)).json()).items,[])
 })
-test('Medium parses RSS safely and estimates minutes from visible words',()=>{
-  const rss=(link)=>'<rss><channel><item><title>Notes &amp; code</title><pubDate>11 Dec 2026 00:00:00 GMT</pubDate><link>'+link+'</link><content:encoded><![CDATA[<p>'+'test '.repeat(640)+'</p>]]></content:encoded></item></channel></rss>'
-  assert.deepEqual(parseMedium('<rss><channel/></rss>'),[])
-  assert.deepEqual(parseMedium(rss('javascript:alert(1)')),[])
-  const [s]=parseMedium(rss('https://medium.com/@dakshck/test-1234abcd5678?source=rss'))
-  assert.equal(s.title,'Notes & code')
-  assert.equal(s.minutes,3)
-  assert.equal(s.href,'/reads/notes-code-1234abcd5678/')
-  assert.equal(digest(render('word '.repeat(2600))).minutes,12)
-  assert.doesNotMatch(render('[hello](javascript:alert(1))'),/href=/)
-})
-
 test('setup is public, editable only after login, versioned and clearable',async t=>{
   const {login,post,get}=app(t)
   const path='/api/content/?kind=setup'
@@ -122,62 +150,6 @@ test('setup is public, editable only after login, versioned and clearable',async
   assert.equal((await post('save-setup',update)).status,409)
   assert.equal((await post('save-setup',{...setup,software:''})).status,200)
   assert.equal((await (await get(path)).json()).software,'')
-})
-
-test('Medium articles open locally without a database and render only safe formatting',async()=>{
-  const posts=parseMedium(`<rss><channel><item><title><![CDATA[A small story]]></title>
-    <pubDate>11 Dec 2026 00:00:00 GMT</pubDate>
-    <link>https://dakshck.medium.com/test-acbc64381001?source=rss</link>
-    <content:encoded><![CDATA[<h3>Part one</h3><p>My <strong>first</strong> note.</p>
-    <pre>int a;<br>int b;</pre><script>bad()</script><a href="javascript:bad()">text</a>
-    <img src="https://medium.com/_/stat?event=trigger"/><figure><img src="https://miro.medium.com/test" onerror="bad()"/></figure>]]></content:encoded>
-    </item></channel></rss>`)
-  const get=path=>handle(new Request(url+path),null,{},async()=>posts)
-  const {items:[item]}=await (await get('/api/content/?kind=medium')).json()
-  assert.equal(item.body,undefined)
-  assert.equal(item.excerpt,'My first note.')
-  assert.equal(item.href,'/reads/a-small-story-acbc64381001/')
-  assert.ok((await (await get('/entries.xml')).text()).includes(item.href))
-  for (const path of [item.href,'/api/content/?kind=read&slug=a-small-story-acbc64381001']) {
-    const page=await get(path)
-    assert.equal(page.status,200)
-    const html=await page.text()
-    assert.equal(JSDOM.fragment(html).querySelector('h2#section-part-one')?.textContent,'Part one')
-    assert.ok(html.includes('<strong>first</strong>'))
-    assert.ok(html.includes('<pre><code>int a;\nint b;</code></pre>'))
-    assert.match(html,/miro\.medium\.com\/test/)
-    assert.doesNotMatch(html,/bad\(\)|onerror|_\/stat|javascript:/)
-    assert.ok(html.includes(item.href))
-  }
-})
-
-test('Medium rechecks the feed, shares concurrent requests and retains posts during an outage',async t=>{
-  const {medium}=await import('../integration/writing.mjs?feed-test')
-  let requests=0, state='fresh'
-  let changed=false
-  t.mock.method(globalThis,'fetch',async (url,options)=>{
-    requests++
-    assert.match(url,/medium\.com\/feed/)
-    if (state==='outage') throw Error('offline')
-    if (state==='same') {
-      assert.equal(options.headers['If-None-Match'],'"first"')
-      return new Response(null,{status:304})
-    }
-    return new Response('<rss><channel><item><title>'+(changed?'New title':'Original')+
-      '</title><pubDate>11 Dec 2026 00:00:00 GMT</pubDate><link>https://dakshck.medium.com/post-acbc64381001</link>'+
-      '<description>A paragraph</description></item></channel></rss>',{headers:{etag:'"first"'}})
-  })
-  const [a,b]=await Promise.all([medium(),medium()])
-  assert.equal(requests,1)
-  assert.equal(a,b)
-  state='same'
-  assert.equal((await medium())[0].title,'Original')
-  assert.equal(requests,2)
-  state='fresh'
-  changed=true
-  assert.equal((await medium())[0].title,'New title')
-  state='outage'
-  assert.equal((await medium())[0].title,'New title')
 })
 
 test('original projects use editable Markdown and stay deleted after a cold start',async t=>{
@@ -219,21 +191,6 @@ test('article lead and section links work without client scripting',async t=>{
   assert.ok(doc.querySelector('.article-contents .subsection a'))
   assert.equal(doc.querySelector('.reader-accents input[aria-label="mono"]').checked,false)
   assert.equal(doc.querySelector('.after-reading').dataset.currentRead,article.href)
-})
-
-test('pasted Markdown from Medium renders block structure and leaves metadata out of previews',()=>{
-  const body='<p>— -<br />title: Test<br /> — -</p><p># Testing</p><p>Some **bold** text.</p>'+
-    '<p>## Values</p><p>| a | b |<br />| : — — | — -: |<br />| 1 | 2 |</p>'+
-    '<p>\x60\x60\x60c<br />#include &lt;stdio.h&gt;<br />\x60\x60\x60</p>'
-  const [story]=parseMedium('<rss><channel><item><title>Test</title><link>https://dakshck.medium.com/test-1234abcd5678</link>'+
-    '<pubDate>11 Dec 2026 00:00:00 GMT</pubDate><content:encoded><![CDATA['+body+']]></content:encoded></item></channel></rss>')
-  assert.equal(story.excerpt,'Some bold text.')
-  assert.match(story.body,/<h2>Values<\/h2>/)
-  assert.match(story.body,/<table>/)
-  const code=JSDOM.fragment(story.body).querySelector('pre[data-language=c] code.language-c')
-  assert.equal(code.textContent.trim(),'#include <stdio.h>')
-  assert.ok(code.querySelector('.hljs-keyword'))
-  assert.doesNotMatch(story.body,/title: Test/)
 })
 
 test('reader renders note formatting without exposing comment text or changing source examples',()=>{

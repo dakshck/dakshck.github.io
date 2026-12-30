@@ -1,5 +1,6 @@
 import {spawnSync} from 'node:child_process'
-import {mkdirSync,cpSync,rmSync,existsSync,readFileSync,writeFileSync} from 'node:fs'
+import {mkdirSync,cpSync,rmSync,existsSync,readFileSync,writeFileSync,readdirSync} from 'node:fs'
+import {transformSync} from 'esbuild'
 import {gameShelf} from '../public/games.js'
 import games from '../content/games.json' with {type:'json'}
 import path from 'node:path'
@@ -22,5 +23,10 @@ run('cargo',['run','--locked','--quiet','--bin','prerender'])
 for (const [file,compact] of [['dist/index.html',true],['dist/personal/index.html',false]]) {
  const shell=readFileSync(file,'utf8')
  writeFileSync(file,shell.replace('{{GAMES}}',()=>gameShelf(games.items,compact)))
+}
+for (const file of readdirSync(out,{recursive:true}).filter(file=>file.endsWith('.js'))) {
+ const destination=path.join(out,file)
+ const {code}=transformSync(readFileSync(destination,'utf8'),{minify:true,target:'es2022',legalComments:'eof'})
+ writeFileSync(destination,code)
 }
 run(process.execPath,['scripts/check-static.mjs'])

@@ -1,5 +1,8 @@
 [hidden] { display:none !important; }
 .header-inner { position:relative; }
+.header-identity { display:flex; align-items:baseline; gap:18px; flex:1; min-width:0; }
+.header-identity .wordmark { flex:none; }
+@media(max-width:540px) { .header-identity { gap:10px; } }
 @keyframes brand-expand { from { opacity:0; transform:translateX(-6px); } to {opacity:1; transform:none;} }
 html[data-motion=full] .text-generate { animation:brand-expand .38s ease-out; }
 .section-heading h2,.contact-section h2,.about-preview h2 { font-size:clamp(1.35rem,2.8vw,1.53rem); }
@@ -123,14 +126,13 @@ dialog.command-dialog {
  .hero-links { flex-basis:100%; margin-left:0; text-align:right; }
 }
 
-.about-contact { margin-top:40px; padding-top:26px; border-top:1px solid var(--border); }
-.about-contact h2 { font-size:1.35rem; }
-.about-contact .about-contact-links { display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; gap:2px 8px; margin-top:10px; }
-.about-contact .text-link { display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:0; }
-.about-contact .contact-discord { margin-left:12px; }
-.about-contact .copy-wrap button { display:grid; place-items:center; width:32px; height:32px; min-height:0; padding:0; border:0; color:var(--muted-foreground); background:transparent; }
-.about-contact .copy-wrap button:hover { color:var(--foreground); }
-@media(max-width:420px) { .about-contact .contact-discord { width:100%; margin-left:0; } }
+.about-contact { display:block; margin-top:40px; padding:0; border:0; }
+.about-contact .about-contact-links { display:grid; gap:12px; margin:0; }
+.about-contact-links > div { display:grid; grid-template-columns:4.5rem minmax(0,1fr); align-items:baseline; gap:14px; }
+.about-contact-links dt { color:var(--muted-foreground); font:.72rem/1.5 var(--font-mono); }
+.about-contact-links dd { margin:0; min-width:0; }
+.about-contact-links a { display:inline-block; padding-block:5px; font-size:.94rem; overflow-wrap:anywhere; }
+.about-contact-links a:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:.25em; }
 
 
 

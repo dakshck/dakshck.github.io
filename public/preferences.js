@@ -4,7 +4,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const read = key => { try { return localStorage.getItem('dakshck-' + key) } catch { return null } }
   let theme = read('theme') || 'dark'
-  let motion = read('motion') || (read('reduced-motion') === 'true' ? 'reduced' : 'full')
+  let motion = read('motion') || (read('reduced-motion') === 'true' ? 'reduced' : 'system')
   function apply() {
     root.dataset.theme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme
     root.dataset.motion = motion === 'system' ? (reduce.matches ? 'reduced' : 'full') : motion
@@ -44,7 +44,10 @@
   })
   apply()
   function startIntro() {
-    if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && location.pathname === '/' && !reduce.matches && root.dataset.motion !== 'reduced') {
+    const navigationType = performance.getEntriesByType('navigation')[0]?.type || 'navigate'
+    const internalArrival = document.referrer && new URL(document.referrer).origin === location.origin
+    const arriving = navigationType === 'reload' || (navigationType === 'navigate' && !internalArrival)
+    if (arriving && location.pathname === '/' && !reduce.matches && root.dataset.motion !== 'reduced') {
       const lifetime = new AbortController()
       const {signal} = lifetime
       const stop = () => {

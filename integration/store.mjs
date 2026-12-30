@@ -68,7 +68,15 @@ export function storage(db) {
              (SELECT 1 FROM portfolio_migrations WHERE name='markdown-projects-v1')`,
         args:[p.slug,p.kind,p.title,p.body,p.excerpt,p.minutes,p.category,p.published,p.updated]
       })),
-      "INSERT OR IGNORE INTO portfolio_migrations VALUES ('markdown-projects-v1')"
+      "INSERT OR IGNORE INTO portfolio_migrations VALUES ('markdown-projects-v1')",
+      // Refresh only originals that still carry their import timestamp.
+      ...projects.map(p=>({
+        sql:`UPDATE portfolio_entries SET body=?,excerpt=?,minutes=?,updated=?
+             WHERE slug=? AND kind='project' AND updated=? AND NOT EXISTS
+             (SELECT 1 FROM portfolio_migrations WHERE name='project-reading-v2')`,
+        args:[p.body,p.excerpt,p.minutes,Date.now(),p.slug,p.updated]
+      })),
+      "INSERT OR IGNORE INTO portfolio_migrations VALUES ('project-reading-v2')"
     ],'write')
   }
   function init() {

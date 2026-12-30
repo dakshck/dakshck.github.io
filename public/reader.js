@@ -26,7 +26,7 @@ export function setupReader(article) {
     frame=0
     const fraction = readingEnd > 0 ? Math.min(1,Math.max(0,scrollY / readingEnd)) : 0
     progress.style.transform = 'scaleX(' + fraction + ')'
-    if (!contents || !contents.open) return
+    if (!contents || !links.length) return
     const atEnd=scrollLimit>0 && scrollY>=scrollLimit-2
     const index=pinned ?? (atEnd ? links.length-1 : Math.max(0,headings.findLastIndex(h=>h && h.getBoundingClientRect().top<=innerHeight*.32)))
     if (index!==active) {
@@ -34,8 +34,10 @@ export function setupReader(article) {
       links.forEach((link,i)=>i===index?link.setAttribute('aria-current','location'):link.removeAttribute('aria-current'))
       counter.textContent=(index+1)+' / '+links.length
     }
-    contents.style.setProperty('--marker-top',links[index].offsetTop+'px')
-    contents.style.setProperty('--marker-height',links[index].offsetHeight+'px')
+    if (contents.open) {
+      contents.style.setProperty('--marker-top',links[index].offsetTop+'px')
+      contents.style.setProperty('--marker-height',links[index].offsetHeight+'px')
+    }
   }
   function schedule() { if (!frame) frame=requestAnimationFrame(paint) }
   function resize() {

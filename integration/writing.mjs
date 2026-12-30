@@ -1,9 +1,6 @@
-import {getCache} from '@vercel/functions'
-import sanitizeHtml from 'sanitize-html'
 import {md,render} from './markdown.mjs'
 export {render} from './markdown.mjs'
 import {compile} from 'html-to-text'
-import {XMLParser} from 'fast-xml-parser'
 import {readFile} from 'node:fs/promises'
 
 const escape = md.utils.escapeHtml
@@ -21,143 +18,13 @@ export function digest(html) {
   return {minutes,excerpt}
 }
 
-// Keep the same semantic tags as the site's Markdown renderer. Medium sends HTML
-// and may include tracking pixels, embeds, and editor-specific attributes.
-// Medium's editor can wrap a pasted Markdown document in paragraphs and turn
-// its ASCII separators into typographic dashes. Native rich-text posts stay HTML.
-function pastedMarkdown(html) {
-  if (/<(?:h[2-6]|pre|blockquote|table|ul|ol|figure|img)\b/i.test(html)) return null
-  const paragraphs=[...html.matchAll(/<p>([\s\S]*?)<\/p>/gi)]
-  const source=paragraphs.map(([,p])=>p
-    .replace(/<br\s*\/?>/gi,'\n')
-    .replace(/<a href="([^"]*)">([^<]*)<\/a>/gi,(_,href,label)=>href===label?label:'['+label+']('+href+')')
-    .replace(/<\/?(?:strong|b)>/gi,'**').replace(/<\/?(?:em|i)>/gi,'*')
-    .replace(/<\/?code>/gi,String.fromCharCode(96)).replace(/<[^>]+>/g,'')
-    .replace(/&(?:#\d+|#x[\da-f]+|\w+);/gi,entity=>md.utils.unescapeAll(entity))
-    .replaceAll('\u00a0',' ')).join('\n\n')
-  const divider=/^\s*(?:(?:—|–|-)\s*){2,}\s*$/
-  const lines=source.split('\n')
-  const end=lines.findIndex((line,i)=>i>1 && divider.test(line))
-  const hasHeader=divider.test(lines[0] || '') && /^[\w-]+:\s/m.test(lines.slice(1,end).join('\n')) && end>1
-  if (!hasHeader && (source.match(/^#{1,6} +\S/gm)||[]).length<2) return null
-  let fence=''
-  const normalized=lines.slice(hasHeader?end+1:0).map(line=>{
-    const marker=/^\s*(~{3,}|\x60{3,})/.exec(line)?.[1]
-    if (marker && !fence) { fence=marker; return line }
-    if (fence) {
-      if (marker?.startsWith(fence) && line.trim()===marker) fence=''
-      return line
-    }
-    if (divider.test(line) && /[—–]/.test(line)) return '---'
-    if (/^\s*\|(?:\s*:?[\s—–-]+:?\s*\|)+\s*$/.test(line))
-      return line.split('|').map(cell=>cell.replace(/\s/g,'').replace(/[—–-]+/g,'---')).join('|')
-    if (/^\s*<!\s*[—–]/.test(line) && /→\s*$/.test(line)) return ''
-    return line.replace(/^(>\s*)— (?=\[[ xX]\])/,'$1- ')
-      .replace(/^(\s+)— /,'$1 - ')
-      .replace(/^ (\d+[.)] )/,'   $1')
-  })
-  return render(normalized.join('\n').trim())
-}
-
-function mediumBody(html) {
-  const clean=sanitizeHtml(html.replaceAll('\u200a—\u200a',' — '),{
-    allowedTags:['p','h2','h3','h4','h5','h6','strong','b','em','i','u','s','del','sup','sub',
-      'br','hr','a','code','pre','ul','ol','li','blockquote','figure','figcaption','img','table','thead','tbody','tr','td','th'],
-    allowedAttributes:{a:['href'],img:['src','alt','loading','referrerpolicy'],ol:['start']},
-    allowedSchemes:['https','http','mailto'],allowProtocolRelative:false,
-    allowedSchemesByTag:{img:['https']},
-    transformTags:{
-      h1:'h2', h3:'h2', h4:'h3',
-      img:(_tag,{src,alt})=>({
-        tagName:'img',attribs:{src:src||'',alt:alt||'',loading:'lazy',referrerpolicy:'no-referrer'}
-      })
-    },
-    exclusiveFilter:frame=>frame.tag==='img' &&
-      !/^https:\/\/(?:cdn-images-\d+\.medium\.com|miro\.medium\.com)\//i.test(frame.attribs.src||'')
-  })
-  // Medium uses breaks for newlines in code blocks.
-  return pastedMarkdown(clean) ?? clean.replace(/<pre>([\s\S]*?)<\/pre>/g,(_,code)=>'<pre><code>'+code.replace(/<br\s*\/?>/g,'\n')+'</code></pre>')
-}
-
-export function parseMedium(xml) {
-  if (/<!DOCTYPE|<!ENTITY/i.test(xml)) return []
-  const feed = new XMLParser({processEntities:false,parseTagValue:false}).parse(xml)
-  const raw = feed?.rss?.channel?.item
-  if (!raw) return []
-  return [raw].flat().slice(0,20).flatMap(entry => {
-    try {
-      const url = new URL(entry.link)
-      const published = Date.parse(entry.pubDate)
-      if (url.protocol !== 'https:' || !Number.isFinite(published) || typeof entry.title !== 'string') return []
-      const id=url.pathname.match(/(?:-|\/)([0-9a-f]{12})\/?$/i)?.[1]
-      if (!id) return []
-      const title=text(entry.title).trim()
-      const prefix=title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,70).replace(/^-|-$/g,'')
-      const slug=(prefix || 'story')+'-'+id.toLowerCase()
-      const body=mediumBody(String(entry['content:encoded'] || entry.description || ''))
-      const {minutes,excerpt}=digest(body)
-      const updated=Date.parse(entry['atom:updated']) || published
-      const tags=[...new Set([entry.category].flat().filter(tag=>typeof tag==='string').map(tag=>text(tag).trim()).filter(Boolean))].slice(0,8)
-      return [{kind:'read',title,slug,href:pathFor({kind:'read',slug}),published,updated,minutes,excerpt,tags,medium:true,body}]
-    } catch { return [] }
-  })
-}
-// Each visit checks the public feed. Reuse parsed posts when Medium confirms
-// its feed is unchanged. Keep a last successful copy for upstream outages.
-const feedCacheKey='dakshck-medium-rss-v3'
-function runtimeCache() {
-  try { return process.env.VERCEL==='1'?getCache():null } catch { return null }
-}
-let cached, pending
-async function fetchMedium() {
-  const backup=runtimeCache()
-  for (const url of ['https://dakshck.medium.com/feed','https://medium.com/feed/@dakshck']) {
-    try {
-      const headers={Accept:'application/rss+xml, application/xml','Cache-Control':'no-cache'}
-      if (cached?.url===url) {
-        if (cached.etag) headers['If-None-Match']=cached.etag
-        if (cached.modified) headers['If-Modified-Since']=cached.modified
-      }
-      const response=await fetch(url,{headers,signal:AbortSignal.timeout(3800),cache:'no-store'})
-      if (response.status===304 && cached?.url===url) {
-        cached.checked=Date.now()
-        return cached.items
-      }
-      if (!response.ok) continue
-      const xml=await response.text()
-      if (xml.length>4_000_000 || !xml.includes('<rss') || !xml.includes('</channel>')) continue
-      const items=parseMedium(xml)
-      if (/<item(?:\s|>)/i.test(xml) && !items.length) continue
-      const modified=response.headers.get('last-modified')
-      const stamp=JSON.stringify(items.map(item=>[item.slug,item.updated,item.body]))
-      const saveCopy=backup && (stamp!==cached?.stamp || Date.now()-cached.saved>3600000)
-      cached={items,url,stamp,etag:response.headers.get('etag'),modified,checked:Date.now(),saved:cached?.saved||0}
-      if (saveCopy) {
-        try {
-          await backup.set(feedCacheKey,items,{ttl:86400})
-          cached.saved=Date.now()
-        } catch { /* A storage outage must not discard a successful feed response. */ }
-      }
-      return items
-    } catch { /* Try the other public profile feed. */ }
-  }
-  if (cached && Date.now()-cached.checked<86400000) return cached.items
-  const saved=await backup?.get(feedCacheKey).catch(()=>null)
-  if (Array.isArray(saved)) return saved
-  throw Error('Medium feed unavailable')
-}
-export function medium() {
-  pending ??= fetchMedium().finally(()=>{pending=null})
-  return pending
-}
-
 export const pathFor = ({kind,slug}) => (kind==='project'?'/projects/':'/reads/')+slug+'/'
 export function origin() {
   return (process.env.SITE_URL || 'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL || 'dakshck.vercel.app')).replace(/\/$/,'')
 }
 let layout
 function articleLayout(body) {
-  // Input has already passed through the Markdown or Medium HTML sanitizer.
+  // Input has already passed through the Markdown sanitizer.
   const lead=/^\s*<p>([\s\S]*?)<\/p>/.exec(body)
   let introduction=''
   if (lead && text(lead[1]).trim() && !/<(?:img|br|code)\b/i.test(lead[1]) && text(lead[1]).length<=420) {
@@ -190,15 +57,16 @@ export async function page(entry) {
   const url = home + pathFor(entry)
   const read = entry.kind==='read'
   const title = escape(entry.title)
-  const articleHeader = read ? header.replace('<template id="article-path-slot"></template>',
+  const collection=read?'reads':'projects'
+  const articleHeader = header.replace('<template id="article-path-slot"></template>',
     '<nav class="article-path" aria-label="Breadcrumb">' +
-    '<span aria-hidden="true">/</span><a href="/reads/">reads</a><span aria-hidden="true">/</span>' +
-    '<span aria-current="page" title="' + title + '">' + title + '</span></nav>') : header
+    '<span aria-hidden="true">/</span><a href="/'+collection+'/">'+collection+'</a><span aria-hidden="true">/</span>' +
+    '<span aria-current="page" title="' + title + '">' + title + '</span></nav>')
   const description = escape(entry.excerpt)
   const time = new Date(entry.published)
   const date = time.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Kolkata'})
-  const content=entry.medium?entry.body:render(entry.body)
-  const article=read?articleLayout(content):{introduction:'',body:'<div class="story-text">'+content+'</div>'}
+  const content=render(entry.body)
+  const article=articleLayout(content)
   const data = JSON.stringify({
     '@context':'https://schema.org', '@type':read?'BlogPosting':'Article',
     headline:entry.title, description:entry.excerpt, mainEntityOfPage:url,
@@ -216,17 +84,17 @@ export async function page(entry) {
     <link rel="icon" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/site.css">
     <script src="/preferences.js"></script><script src="/shell.js" type="module"></script>
     </head><body>${boot}<a class="skip-link" href="#main">Skip to content</a>${articleHeader}
-    <div class="site-shell"><main id="main" tabindex="-1"><article class="story${read?' journal-article':''}">
-      ${read?'<div class="reading-progress" aria-hidden="true"></div>':'<a class="back-index" href="/projects/">All projects</a>'}
+    <div class="site-shell"><main id="main" tabindex="-1"><article class="story journal-article">
+      <div class="reading-progress" aria-hidden="true"></div>
       <h1>${title}</h1>
       ${article.introduction}
       ${read && entry.tags?.length ? '<p class="story-topics">'+entry.tags.map(escape).join(' · ')+'</p>' : ''}
-      <div class="story-credit"><a href="/about/">${read?'':'<img src="/images/daksh.webp" alt="" width="32" height="32">'}Daksh Chordiya</a>
-        <span>${entry.medium?'Medium · ':''}${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span>
-        ${read?'<label class="reader-accents"><span>mono</span><input type="checkbox" aria-label="mono"></label>':''}</div>
+      <div class="story-credit"><a href="/about/">Daksh Chordiya</a>
+        <span>${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span>
+        <label class="reader-accents"><span>mono</span><input type="checkbox" aria-label="mono"></label></div>
       ${article.body}
     </article>
-    ${read?'<div class="after-reading" data-current-read="'+escape(pathFor(entry))+'"><div class="after-heading"><h2 hidden>More to read</h2><a class="back-index" href="/reads/">All reads</a></div><ul class="other-reads" aria-label="Suggested articles" hidden></ul></div>':''}
+    ${read?'<div class="after-reading" data-current-read="'+escape(pathFor(entry))+'"><div class="after-heading"><h2 hidden>More to read</h2><a class="back-index" href="/reads/">All reads</a></div><ul class="other-reads" aria-label="Suggested articles" hidden></ul></div>':'<div class="after-reading"><a class="back-index" href="/projects/">All projects</a></div>'}
     </main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
     ${music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
 }
