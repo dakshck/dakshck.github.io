@@ -9,7 +9,7 @@ export function setupReader(article) {
   const contents=article.querySelector('.article-contents'), body=article.querySelector('.story-text')
   const links=[...(contents?.querySelectorAll('nav a') || [])]
   const headings=links.map(link=>document.getElementById(decodeURIComponent(link.hash.slice(1))))
-  const counter=contents?.querySelector('summary span')
+  const counter=contents?.querySelector('.section-position')
   const accents=article.querySelector('.reader-accents input')
   if (accents) {
     try { accents.checked=localStorage.getItem('dakshck-reader-accents')==='off' } catch {}

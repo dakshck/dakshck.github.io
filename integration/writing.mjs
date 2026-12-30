@@ -14,7 +14,8 @@ export function digest(html) {
   // Index previews use prose so a heading or a code sample can't swallow the row.
   const lead=html.match(/<p>([\s\S]*?)<\/p>/i)?.[1]
   const summary=lead?text(lead).replace(/\s+/g,' ').trim():plain
-  const excerpt=summary.length<=135?summary:summary.slice(0,132).replace(/\s+\S*$/,'')+'…'
+  const sentences=summary.match(/^.{40,240}[.!?](?=\s|$)/)?.[0]
+  const excerpt=summary.length<=280?summary:sentences || summary.slice(0,277).replace(/\s+\S*$/,'')+'…'
   return {minutes,excerpt}
 }
 
@@ -42,7 +43,9 @@ function articleLayout(body) {
     links.push('<li'+(tag==='h3'?' class="subsection"':'')+'><a href="#'+id+'">'+escape(label)+'</a></li>')
     return '<'+tag+' id="'+id+'">'+inline+'</'+tag+'>'
   })
-  const contents=links.length?'<details open class="article-contents"><summary>Sections <span class="section-position">'+links.length+'</span></summary><nav aria-label="Article sections"><ol>'+links.join('')+'</ol></nav></details>':''
+  // Start collapsed so a mobile reader never moves when enhancement arrives.
+  // Desktop opens this independent sidebar without moving the article column.
+  const contents=links.length?'<details class="article-contents"><summary>Sections <span class="section-position">1 / '+links.length+'</span><span class="contents-action"><span class="contents-show">Show</span><span class="contents-hide">Hide</span></span></summary><nav aria-label="Article sections"><ol>'+links.join('')+'</ol></nav></details>':''
   return {introduction,body:'<div class="article-body">'+contents+'<div class="story-text">'+body+'</div></div>'}
 }
 export async function page(entry) {
@@ -91,10 +94,10 @@ export async function page(entry) {
       ${read && entry.tags?.length ? '<p class="story-topics">'+entry.tags.map(escape).join(' · ')+'</p>' : ''}
       <div class="story-credit"><a href="/about/">Daksh Chordiya</a>
         <span>${entry.minutes} min read · <time datetime="${time.toISOString()}">${date}</time></span>
-        <label class="reader-accents"><span>mono</span><input type="checkbox" aria-label="mono"></label></div>
+        <label class="reader-accents" data-tip="Read without color accents"><span>mono</span><input type="checkbox" aria-label="Mono: read without color accents"></label></div>
       ${article.body}
     </article>
     ${read?'<div class="after-reading" data-current-read="'+escape(pathFor(entry))+'"><div class="after-heading"><h2 hidden>More to read</h2><a class="back-index" href="/reads/">All reads</a></div><ul class="other-reads" aria-label="Suggested articles" hidden></ul></div>':'<div class="after-reading"><a class="back-index" href="/projects/">All projects</a></div>'}
-    </main>${footer.replace('{{YEAR}}',String(new Date().getFullYear()))}</div>
-    ${music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
+    </main>${footer.replace('{{YEAR}}',String(new Date().getFullYear())).replace('{{MUSIC}}',music)}</div>
+    <div id="announcement" aria-live="polite" class="sr-only"></div></body></html>`
 }

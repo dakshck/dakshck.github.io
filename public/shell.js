@@ -173,8 +173,8 @@ async function copyEmail(button) {
 }
 function setupSound(button) {
   if (!button) return
-  let player, playing=false, enabled=true, attempt=0
-  try { enabled=localStorage.getItem('dakshck-music')!=='off' } catch {}
+  let player, playing=false, enabled=false, attempt=0
+  try { enabled=localStorage.getItem('dakshck-music')==='on' } catch {}
   const gestures=new AbortController()
   const bars=all('.music-wave i',button)
   let meter
@@ -194,6 +194,7 @@ function setupSound(button) {
     button.setAttribute('aria-pressed',String(playing))
     button.setAttribute('aria-label',playing?'Pause ambient music':'Play ambient music')
     button.dataset.tip=playing?'Pause After Rain':'Play After Rain'
+    $('.music-label',button).textContent=playing?'sound on':'sound off'
   }
   async function start() {
     const id=++attempt
@@ -249,7 +250,7 @@ document.body.append(dialog)
 const field=$('input',dialog), results=$('.command-results',dialog)
 const sections=[
  ['Pages', [['Home','/'],['Projects','/projects/'],['Repositories','/projects/repos/'],['Learning journey','/learning/'],['Reads','/reads/'],['About Daksh','/about/'],['My setup · software and gear','/personal/']]],
- ['On this site', [['Say hello','/#contact'],['Selected projects','/#projects'],['GitHub activity','/#github'],['Contributions & Snake','/#calendar-title'],['Off the clock · games and music','/#off-clock']]],
+ ['On this site', [['Say hello','/#contact'],['Selected projects','/#projects'],['GitHub activity','/#github'],['Contributions & Snake','/#calendar-title'],['Off the clock · music','/#off-clock'],['Explore a byte','/learning/#byte-lab']]],
  ['Projects', []],
  ['Actions', [['Copy email address','copy'],['Light theme','light'],['Dark theme','dark'],['Use system theme','system']]]
 ]

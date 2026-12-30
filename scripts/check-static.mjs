@@ -78,17 +78,14 @@ const projects = pages.get('/projects/')
 assert.ok(projects.querySelector('[data-category="Web"] a[href="/projects/glint-studio/"]'))
 assert.equal(projects.querySelectorAll('#project-results article').length, originals.length)
 const archive = pages.get('/projects/repos/')
-const names = page => Array.from(page.querySelectorAll('.activity-name'),e=>e.textContent)
-assert.deepEqual(names(home), names(archive).slice(0,3))
 assert.ok(archive.querySelectorAll('.activity-row').length >= 3)
 assert.ok(home.querySelector('.calendar-strip .heat-cell:last-child'))
 assert.ok(home.querySelector('a[href="/projects/repos/"]'))
-assert.equal(home.querySelector('#byte-decimal').value,'12')
+assert.equal(pages.get('/learning/').querySelector('#byte-decimal').value,'12')
 assert.ok(home.querySelector('.home-reads a[href="/reads/"]'))
 assert.doesNotMatch(home.body.textContent,/metadata\.st_mode|Try a Filepeek permission mask|One task in memory/)
-assert.ok(home.querySelector('#calendar-app').compareDocumentPosition(home.querySelector('#byte-app'))&4)
 assert.ok(home.querySelectorAll('.heat-cell').length>=1)
-assert.equal(home.querySelectorAll('.game-card').length,2)
+assert.ok(pages.get('/personal/').querySelectorAll('.game-library article').length>=2)
 assert.equal(new URL(home.querySelector('link[rel=icon]').href, base).pathname,'/favicon.png')
 assert.ok(files.some(f=>f.endsWith('.wasm')))
 for (const file of files.filter(f=>/\.(?:html|js|wasm|css|json|txt)$/.test(f))){
@@ -113,7 +110,12 @@ for(const route of ['/', '/about/']) {
  assert.equal(handle?.textContent,'dakshck')
  assert.equal(handle?.getAttribute('aria-label'),'dakshck on Discord')
 }
-for(const doc of pages.values())assert.equal(doc.querySelector('footer a[href="mailto:dakshck12@gmail.com"]')?.textContent,'Alt email')
+for(const doc of pages.values())assert.equal(doc.querySelector('footer a[href="mailto:dakshck12@gmail.com"]')?.textContent,'alt email')
+for(const doc of pages.values()) {
+ assert.equal(doc.querySelectorAll('.music-button').length,1)
+ assert.ok(doc.querySelector('.site-footer .music-button'))
+ assert.doesNotMatch(doc.body.textContent,/\{\{MUSIC\}\}/)
+}
 
 const sayHello=pages.get('/about/').querySelector('.about-contact-links')
 assert.deepEqual([...sayHello.querySelectorAll('a')].map(a=>a.getAttribute('href')),['mailto:dakshck@proton.me','https://discord.com/users/1421807554081591296'])

@@ -69,6 +69,7 @@
   <a class="text-link" href="/projects/">All projects <span class="count" hidden></span></a>
 </div>
 <div class="project-list" aria-busy="true"></div>
+</section>
 <section class="home-reads" aria-labelledby="home-reads-heading">
   <div class="home-reads-heading">
     <h2 id="home-reads-heading">Reads <span class="home-read-count" hidden></span></h2>
@@ -77,7 +78,12 @@
   <ul id="home-reads-list" aria-busy="true"></ul>
   <p class="home-reads-status" role="status">Loading articles…</p>
 </section>
-<section class="contribution" aria-labelledby="calendar-title"><div class="contribution-heading"><h3 id="calendar-title">GitHub contributions</h3>
+<section class="section learning-preview" id="learning" aria-labelledby="learning-heading"><div class="section-heading"><div><h2 id="learning-heading">What I’m learning</h2>
+</div>
+<a class="text-link" href="/learning/">The full journey</a></div>
+<p class="section-intro">Right now I’m learning how Linux tracks a running program. Eventually, I’d like to see those numbers on a little screen on my desk.</p>
+</section>
+<section class="contribution home-activity" id="github" aria-labelledby="calendar-title"><div class="contribution-heading"><h3 id="calendar-title">GitHub contributions</h3><a class="activity-archive" href="/projects/repos/">All repositories</a>
 <div class="snake-actions"><button class="snake-action" type="button" hidden>start</button><button class="snake-toggle" type="button" aria-pressed="false" aria-controls="snake-stage" hidden><span>snake</span></button></div></div>
 <div id="calendar-app">{{CALENDAR}}</div>
 <div id="snake-stage" hidden>
@@ -88,64 +94,18 @@
   </div>
 </div>
 </section>
-</section>
-<div id="byte-app"><section class="byte-explorer" aria-labelledby="byte-heading"><div class="byte-heading-row"><div><span class="eyebrow">8-bit register</span><h2 id="byte-heading">Eight bits. One byte.</h2>
-</div>
-<button type="button" class="icon-button" aria-label="Reset byte to 12" data-tip="Reset to 12"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button></div>
-<p class="byte-intro">Flip a bit to see how its place value changes the byte.</p>
-<div class="bit-grid" role="group" aria-label="Eight bits, most significant first"><div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 7, value 128">0</button><span class="bit-weight" aria-hidden="true">128</span></div>
-<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 6, value 64">0</button><span class="bit-weight" aria-hidden="true">64</span></div>
-<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 5, value 32">0</button><span class="bit-weight" aria-hidden="true">32</span></div>
-<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 4, value 16">0</button><span class="bit-weight" aria-hidden="true">16</span></div>
-<div class="bit-column"><button type="button" class="bit" aria-pressed="true" aria-label="Bit 3, value 8">1</button><span class="bit-weight" aria-hidden="true">8</span></div>
-<div class="bit-column"><button type="button" class="bit" aria-pressed="true" aria-label="Bit 2, value 4">1</button><span class="bit-weight" aria-hidden="true">4</span></div>
-<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 1, value 2">0</button><span class="bit-weight" aria-hidden="true">2</span></div>
-<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 0, value 1">0</button><span class="bit-weight" aria-hidden="true">1</span></div>
-</div>
-<div class="byte-readouts"><div class="byte-readout"><label for="byte-decimal">Decimal</label><div class="decimal-stepper"><input id="byte-decimal" aria-label="Decimal byte value" type="number" inputmode="numeric" min="0" max="255" value="12"><div class="decimal-arrows"><button type="button" aria-label="Increase decimal value" data-tip="Increase by one"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-up" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></button><button type="button" aria-label="Decrease decimal value" data-tip="Decrease by one"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
-</div>
-</div>
-<div class="byte-readout"><span>Hexadecimal</span><output>0x0C</output></div>
-<div class="byte-readout"><span>ASCII</span><output class="ascii-word">control</output></div>
-</div>
-<div class="byte-range"><span aria-hidden="true">0</span><input aria-label="Unsigned byte slider" type="range" min="0" max="255" value="12"><span aria-hidden="true">255</span></div>
-<div class="byte-bottom"><p class="byte-equation" aria-live="polite" aria-atomic="true">8 + 4 = <strong>12</strong></p>
-<span>256 possible values</span></div>
-</section>
-</div>
-<section class="section learning-preview" id="learning" aria-labelledby="learning-heading"><div class="section-heading"><div><h2 id="learning-heading">What I’m learning</h2>
-</div>
-<a class="text-link" href="/learning/">The full journey</a></div>
-<p class="section-intro">Right now I’m learning how Linux tracks a running program. Eventually, I’d like to see those numbers on a little screen on my desk.</p>
-<div class="learning-path"><div><span class="path-stage active">Building on</span><strong>C · Linux · architecture</strong><p>Reading process stats from /proc.</p>
-</div>
-<div><span class="path-stage">Exploring next</span><strong>Networking · ESP32</strong><p>A desk display for my PC.</p>
-</div>
-<div><span class="path-stage">Further ahead</span><strong>Edge AI · hardware</strong><p>Running vision models locally.</p>
-</div>
-</div>
-</section>
-<section class="section" id="github" aria-labelledby="github-heading"><div class="section-heading"><div><h2 id="github-heading">Recent repositories</h2>
-</div>
-<a class="text-link" href="https://github.com/dakshck"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-fork" aria-hidden="true"><circle cx="12" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><circle cx="18" cy="6" r="3"></circle><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"></path><path d="M12 12v3"></path></svg> GitHub</a></div>
-<p class="section-intro">My three most recently updated public repositories.</p>
-<div id="repos-app">{{REPOSITORIES}}</div>
-</section>
-<section class="section personal-section" id="off-clock" aria-labelledby="personal-heading">
-<div class="section-heading"><h2 id="personal-heading">Off the clock.</h2><a class="text-link" href="/personal/">My setup</a></div>
+
+<section class="section home-personal" id="off-clock" aria-labelledby="personal-heading">
+<div class="section-heading"><h2 id="personal-heading">Off the clock</h2><a class="text-link" href="/personal/">Music, games &amp; setup</a></div>
 <div class="listening-card" id="spotify-app" role="region" aria-label="Listening activity" data-listener="{{LISTENER}}" data-webhook="{{WEBHOOK}}" data-nosnippet>
   <div class="song-layout presence-placeholder" aria-hidden="true"><span class="presence-disc"></span><span class="presence-lines"></span></div>
 </div>
-<div class="personal-row">
-  <h3 class="personal-label">Games finished</h3>
-<div class="game-shelf" data-games="compact">{{GAMES}}</div>
-</div>
 </section>
-<section class="section about-preview" aria-labelledby="approach-heading"><span class="eyebrow">A note to self</span><h2 id="approach-heading">Understand a little more<br>than yesterday.</h2>
-<p>I learn by building small things, breaking them, and figuring out why they broke. This is a quiet record of that process.</p>
-<a class="text-link" href="/about/">A little more about me</a><span class="margin-note" aria-hidden="true">always a work in progress.</span></section>
-<section class="contact-section" id="contact" aria-labelledby="contact-heading"><div><h2 id="contact-heading">Get in touch</h2>
-<p>Building something, learning something, or just curious?<br class="desktop-break"> I’m happy to hear from you.</p>
-</div>
-<div class="contact-actions"><div class="primary-contact"><a class="email-link" href="mailto:dakshck@proton.me">dakshck@proton.me</a><a class="email-link contact-discord" aria-label="dakshck on Discord" href="https://discord.com/users/1421807554081591296"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M20.3 4.4a19 19 0 0 0-4.7-1.5l-.6 1.2a17 17 0 0 0-6 0l-.6-1.2a19 19 0 0 0-4.7 1.5C.7 9 0 13.5.4 18a19 19 0 0 0 5.7 3l1.2-1.9-1.8-.9.4-.3a14 14 0 0 0 12.2 0l.4.3-1.8.9 1.2 1.9a19 19 0 0 0 5.7-3c.5-5.3-.8-9.7-3.3-13.6ZM8.3 14.9c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm7.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>dakshck</a></div><span class="copy-wrap"><button type="button" class="button subtle" aria-label="Copy email address"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>Copy email</button><span class="sr-only" role="status"></span></span></div>
+<section class="contact-section" id="contact" aria-labelledby="contact-heading">
+  <div><h2 id="contact-heading">Get in touch</h2>
+  <p>Building something, learning something, or just curious?<br class="desktop-break"> I’m happy to hear from you.</p></div>
+  <dl class="contact-details">
+    <div><dt>email</dt><dd><a href="mailto:dakshck@proton.me">dakshck@proton.me</a></dd></div>
+    <div><dt>discord</dt><dd><a class="contact-discord" aria-label="dakshck on Discord" href="https://discord.com/users/1421807554081591296">dakshck</a></dd></div>
+  </dl>
 </section>

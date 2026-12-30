@@ -49,5 +49,30 @@
 </div>
 </details>
 </div>
+<details class="learning-experiment" id="byte-lab"><summary><span>Explore a byte</span><span class="experiment-action">Interactive note</span></summary><div id="byte-app"><section class="byte-explorer" aria-labelledby="byte-heading"><div class="byte-heading-row"><div><span class="eyebrow">8-bit register</span><h2 id="byte-heading">Eight bits. One byte.</h2>
+</div>
+<button type="button" class="icon-button" aria-label="Reset byte to 12" data-tip="Reset to 12"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button></div>
+<p class="byte-intro">Flip a bit to see how its place value changes the byte.</p>
+<div class="bit-grid" role="group" aria-label="Eight bits, most significant first"><div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 7, value 128">0</button><span class="bit-weight" aria-hidden="true">128</span></div>
+<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 6, value 64">0</button><span class="bit-weight" aria-hidden="true">64</span></div>
+<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 5, value 32">0</button><span class="bit-weight" aria-hidden="true">32</span></div>
+<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 4, value 16">0</button><span class="bit-weight" aria-hidden="true">16</span></div>
+<div class="bit-column"><button type="button" class="bit" aria-pressed="true" aria-label="Bit 3, value 8">1</button><span class="bit-weight" aria-hidden="true">8</span></div>
+<div class="bit-column"><button type="button" class="bit" aria-pressed="true" aria-label="Bit 2, value 4">1</button><span class="bit-weight" aria-hidden="true">4</span></div>
+<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 1, value 2">0</button><span class="bit-weight" aria-hidden="true">2</span></div>
+<div class="bit-column"><button type="button" class="bit" aria-pressed="false" aria-label="Bit 0, value 1">0</button><span class="bit-weight" aria-hidden="true">1</span></div>
+</div>
+<div class="byte-readouts"><div class="byte-readout"><label for="byte-decimal">Decimal</label><div class="decimal-stepper"><input id="byte-decimal" aria-label="Decimal byte value" type="number" inputmode="numeric" min="0" max="255" value="12"><div class="decimal-arrows"><button type="button" aria-label="Increase decimal value" data-tip="Increase by one"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-up" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></button><button type="button" aria-label="Decrease decimal value" data-tip="Decrease by one"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
+</div>
+</div>
+<div class="byte-readout"><span>Hexadecimal</span><output>0x0C</output></div>
+<div class="byte-readout"><span>ASCII</span><output class="ascii-word">control</output></div>
+</div>
+<div class="byte-range"><span aria-hidden="true">0</span><input aria-label="Unsigned byte slider" type="range" min="0" max="255" value="12"><span aria-hidden="true">255</span></div>
+<div class="byte-bottom"><p class="byte-equation" aria-live="polite" aria-atomic="true">8 + 4 = <strong>12</strong></p>
+<span>256 possible values</span></div>
+</section>
+</div>
+</details>
 <div class="learning-footnote"><p>There isn’t a finish line here.</p>
 <span>The order can change as I build, get stuck, and discover better questions. The foundations stay.</span></div>

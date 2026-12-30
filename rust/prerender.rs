@@ -141,12 +141,13 @@ fn main() -> Result<()> {
     let repos: Repositories = serde_json::from_str(&read("content/repositories.json")?)?;
     let year = env::var("BUILD_YEAR").unwrap_or_else(|_| cal.captured[..4].to_string());
     let mut header = read("content/header.html")?;
-    let footer = read("content/footer.html")?.replace("{{YEAR}}", &year);
+    let footer = read("content/footer.html")?
+        .replace("{{YEAR}}", &year)
+        .replace("{{MUSIC}}", &read("content/music.html")?);
     put(
         "dist/write/index.html",
         &read("content/write.html")?.replace("{{YEAR}}", &year),
     )?;
-    let music = read("content/music.html")?;
     let bundle = read(".trunk/index.html")?;
     // Trunk emits a module initializer and optional preloads. The bootstrap belongs in every route.
     let head = bundle
@@ -289,7 +290,7 @@ fn main() -> Result<()> {
         }
         let boot = include_str!("../content/boot.html");
         let doc = format!(
-            r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="google-site-verification" content="LohhIEjWXoEt7nNOQsuGL_YeGWqrR8lu5AYvR7jGack" /><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><meta name="description" content="{desc}"><meta property="og:type" content="website"><meta property="og:site_name" content="dakshck"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{image}"><meta name="twitter:card" content="summary_large_image">{seo}<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/site.css"><script src="/preferences.js"></script><script type="module" src="/shell.js"></script>{bootstrap}</head><body>{boot}<a class="skip-link" href="#main">Skip to content</a>{header}<div class="site-shell"><main id="main" tabindex="-1">{body}</main>{footer}</div>{music}<div id="announcement" aria-live="polite" class="sr-only"></div></body></html>"##
+            r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="google-site-verification" content="LohhIEjWXoEt7nNOQsuGL_YeGWqrR8lu5AYvR7jGack" /><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><meta name="description" content="{desc}"><meta property="og:type" content="website"><meta property="og:site_name" content="dakshck"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{image}"><meta name="twitter:card" content="summary_large_image">{seo}<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/site.css"><script src="/preferences.js"></script><script type="module" src="/shell.js"></script>{bootstrap}</head><body>{boot}<a class="skip-link" href="#main">Skip to content</a>{header}<div class="site-shell"><main id="main" tabindex="-1">{body}</main>{footer}</div><div id="announcement" aria-live="polite" class="sr-only"></div></body></html>"##
         );
         let target = if r.route == "/projects/" {
             PathBuf::from(".build/project-index.html")

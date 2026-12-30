@@ -78,6 +78,17 @@ export function storage(db) {
       })),
       "INSERT OR IGNORE INTO portfolio_migrations VALUES ('project-reading-v2')"
     ],'write')
+    // Only derived preview text changes; published Markdown and edit versions stay intact.
+    if (!await first("SELECT name FROM portfolio_migrations WHERE name='project-excerpts-v3'")) {
+      const {rows}=await run("SELECT slug,body,excerpt FROM portfolio_entries WHERE kind='project'")
+      await db.batch([
+        ...rows.map(row=>({
+          sql:'UPDATE portfolio_entries SET excerpt=? WHERE slug=? AND body=? AND excerpt=?',
+          args:[digest(render(row.body)).excerpt,row.slug,row.body,row.excerpt]
+        })),
+        "INSERT OR IGNORE INTO portfolio_migrations VALUES ('project-excerpts-v3')"
+      ],'write')
+    }
   }
   function init() {
     initialization ??= initialize().catch(error=>{initialization=null;throw error})

@@ -317,48 +317,6 @@ dialog.command-dialog {
     transition: none;
   }
 }
-/* Clean contact section */
-
-.contact-section .copy-wrap {
-  display: none;
-}
-
-.contact-section .contact-discord svg {
-  display: none;
-}
-
-.contact-section .primary-contact {
-  display: grid;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.contact-section .primary-contact .email-link {
-  display: grid;
-  grid-template-columns: 75px auto;
-  align-items: baseline;
-  gap: 12px;
-  min-height: unset;
-  font-size: .95rem;
-  border-bottom: none;
-  text-decoration: none;
-}
-
-.contact-section .email-link::before {
-  content: "email";
-  font: .72rem/1.5 var(--font-mono);
-  color: var(--muted-foreground);
-}
-
-.contact-section .contact-discord::before {
-  content: "discord";
-}
-
-.contact-section .email-link:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
 .hero-links > summary.identity-mark {
   gap: 0;
   letter-spacing: 0;

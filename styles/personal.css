@@ -45,8 +45,10 @@
   .game-shelf { grid-template-columns:1fr; gap:10px; }
   .game-info p { display:none; }
 }
-.music-control { position:fixed; right:max(18px,env(safe-area-inset-right)); bottom:max(18px,env(safe-area-inset-bottom)); z-index:45; }
-.music-button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:transparent; color:var(--muted-foreground); }
+.footer-controls { display:flex; align-items:center; gap:18px; margin-left:auto; }
+.footer-controls .motion-toggle { margin-left:0; min-height:44px; }
+.music-button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0; border:0; background:transparent; color:var(--muted-foreground); }
+.music-label { font:.68rem/1.4 var(--font-mono); white-space:nowrap; }
 .music-button:hover, .music-button.is-playing { color:var(--foreground); }
 .music-wave { height:22px; display:flex; align-items:center; gap:2px; }
 .music-wave i { display:block; width:2px; height:3px; background:currentColor; border-radius:1px; }
@@ -58,7 +60,7 @@ html[data-motion=full] .music-button:not(.is-playing):hover i:nth-child(2n) { he
 .site-hint { position:fixed; z-index:150; visibility:hidden; pointer-events:none; opacity:0; max-width:min(260px,100vw - 16px); padding:5px 9px; border:1px solid var(--border); border-radius:5px; background:var(--popover); color:var(--foreground); font:.69rem/1.5 var(--font-mono); box-shadow:0 2px 8px #0000000a; overflow-wrap:anywhere; }
 .site-hint.visible { visibility:visible; opacity:1; }
 html[data-motion=full] .site-hint.visible { transition:opacity .12s ease; }
-footer.site-footer { padding-bottom:90px; }
+footer.site-footer { padding-bottom:32px; }
 @media(max-width:540px) {
 
   .byte-readout > label { font-size:.6875rem; } .byte-readout .decimal-stepper input { padding:3px 5px; font-size:1rem; } .decimal-arrows { width:24px; } .music-control { right:12px; bottom:12px; }

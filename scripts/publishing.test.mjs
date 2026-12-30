@@ -30,6 +30,25 @@ test('reading time uses rendered words',()=>{
   assert.equal(digest(render('word '.repeat(2600))).minutes,12)
 })
 
+test('project preview repair preserves Markdown, edit versions and deleted projects',async t=>{
+  const client=createClient({url:'file::memory:'})
+  t.after(()=>client.close())
+  await storage(client).list('project')
+  const body='My own project description, including the details I want someone to read before opening it.\n\n## Notes\n\nKeep my notes exactly as written.'
+  await client.batch([
+    {sql:'UPDATE portfolio_entries SET body=?,excerpt=?,updated=? WHERE slug=?',args:[body,'My own project…',123456,'filepeek']},
+    "DELETE FROM portfolio_entries WHERE slug='glint-studio'",
+    "DELETE FROM portfolio_migrations WHERE name='project-excerpts-v3'"
+  ],'write')
+  const db=storage(client)
+  const entry=await db.entry('project','filepeek')
+  assert.equal(entry.excerpt,body.split('\n')[0])
+  assert.equal(entry.body,body)
+  assert.equal(entry.updated,123456)
+  assert.equal(await db.entry('project','glint-studio'),undefined)
+  assert.equal((await storage(client).entry('project','filepeek')).excerpt,entry.excerpt)
+})
+
 test('project copy updates untouched imports once and preserves edits and deletions',async t=>{
   const client=createClient({url:'file::memory:'})
   t.after(()=>client.close())
@@ -189,7 +208,8 @@ test('article lead and section links work without client scripting',async t=>{
   assert.equal(new Set(ids).size,3)
   assert.deepEqual(ids.map(id=>doc.getElementById(id)?.tagName),['H2','H3','H2'])
   assert.ok(doc.querySelector('.article-contents .subsection a'))
-  assert.equal(doc.querySelector('.reader-accents input[aria-label="mono"]').checked,false)
+  assert.equal(doc.querySelector('.reader-accents input[aria-label="Mono: read without color accents"]').checked,false)
+  assert.equal(doc.querySelector('.article-contents').open,false)
   assert.equal(doc.querySelector('.after-reading').dataset.currentRead,article.href)
 })
 
