@@ -42,12 +42,15 @@ body:not(.writing-page) :is(h1,h2,h3) { letter-spacing:-.025em; font-weight:500;
 .contribution-heading { flex-wrap:wrap; row-gap:4px; }
 .contact-section > div > p { font-size:.86rem; line-height:1.8; }
 .contact-details a { font-size:.86rem; }
-.site-footer { margin-top:48px; padding-top:26px; }
-.site-footer > h2 { font:400 .76rem/1.6 var(--font-mono); letter-spacing:0; color:var(--muted-foreground); }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:3px; margin-top:14px; }
-.footer-links a { min-height:29px; font-size:.84rem; color:var(--foreground); overflow-wrap:anywhere; }
-.footer-controls { margin:22px 0 0; gap:24px; justify-content:flex-start; }
-.footer-fineprint { margin-top:22px; font:.67rem/1.7 var(--font-mono); }
+footer.site-footer { margin-top:42px; padding:20px 0; }
+.footer-links { display:flex; flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:4px 20px; margin:0; }
+.footer-links a { min-height:30px; font-size:.75rem; color:var(--muted-foreground); overflow-wrap:anywhere; }
+.footer-controls { margin:6px 0 0; gap:32px; justify-content:flex-start; }
+.footer-controls .motion-toggle,.footer-controls .music-button { min-height:32px; font:.68rem/1.5 var(--font-mono); }
+.footer-controls .motion-toggle-icon { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.footer-controls .music-wave { display:none; }
+.footer-controls :is(.motion-toggle,.music-button):hover { text-decoration:underline; text-underline-offset:.25em; }
+.footer-fineprint { margin-top:12px; font:.65rem/1.7 var(--font-mono); }
 .journal-article { width:100%; max-width:none; font-family:var(--font-sans); }
 .journal-article :is(h1,h2,h3) { font-family:var(--font-sans); }
 .journal-article h1 { font-weight:570; letter-spacing:-.036em; }
@@ -60,9 +63,11 @@ body:not(.writing-page) :is(h1,h2,h3) { letter-spacing:-.025em; font-weight:500;
   .intro-links .button { width:auto; }
   .identity-row h1 { font-size:1.25rem; }
   .hero-description { font-size:.86rem; }
-  .footer-links { gap:3px; }
+  .footer-links { gap:4px 15px; }
+  .footer-links a { font-size:.7rem; }
 }
 @media(max-width:360px) {
+  .footer-links { column-gap:10px; }
   .identity-row h1 { font-size:1.1rem; }
   .identity-row p { font-size:.73rem; }
   .contribution-heading .activity-archive { margin-left:0; }

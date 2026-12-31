@@ -28,7 +28,7 @@ const toggle = $('.motion-toggle input')
 function motion() {
   const reduced = root.dataset.motion === 'reduced'
   toggle.checked = reduced
-  $('.motion-toggle > span:last-child').textContent = reduced ? 'Motion off' : 'Motion on'
+  $('.motion-toggle > span:last-child').textContent = reduced ? 'motion off' : 'motion on'
   entrance?.disconnect()
   document.getAnimations().filter(a => a.id === 'section-entry').forEach(a => a.cancel())
   if (reduced || !window.IntersectionObserver) return
