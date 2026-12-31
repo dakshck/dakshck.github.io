@@ -14,7 +14,7 @@
 @media(forced-colors:active) { .reads-tools input:focus-visible { border-block-end:2px solid Highlight; } }
 #read-topics { display:flex; flex-wrap:wrap; gap:5px 14px; margin:10px 0; }
 #read-topics button,.clear-reads { padding:5px 0; font-size:.8rem; color:var(--muted-foreground); }
-#read-topics button[aria-pressed=true],.clear-reads,.read-row:is(:hover,:focus-visible) h2 { color:var(--foreground); text-decoration:underline; text-underline-offset:.26em; }
+#read-topics button[aria-pressed=true],.clear-reads { color:var(--foreground); text-decoration:underline; text-underline-offset:.26em; }
 #read-count,.read-date,.read-length { font:.71rem/1.55 var(--font-mono); color:var(--muted-foreground); }
 #read-count { margin-top:32px; padding-bottom:10px; }
 .read-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:15px; align-items:baseline; padding:20px 0; border-top:1px solid var(--border); }
@@ -189,8 +189,8 @@
 .other-reads { padding:0; margin:.25rem 0 0; list-style:none; }
 body:has(.journal-article) .site-footer { margin-top:clamp(20px,3vh,30px); padding-block:20px 28px; }
 .other-reads li + li { border-top:1px solid var(--border); }
-.other-reads a { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; padding:12px 0; }
-.other-reads a:hover span, .other-reads a:focus-visible span { text-decoration:underline; text-underline-offset:.22em; }
+.other-reads li { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; padding:12px 0; }
+.other-reads a { text-decoration:underline; text-underline-offset:.22em; }
 .other-reads small { flex:none; font:.68rem/1.5 var(--font-mono); color:var(--muted-foreground); }
 .journal-article:has(.reader-accents input:checked) .story-text { --code-keyword:var(--foreground); --code-literal:var(--muted-foreground); --code-title:var(--foreground); }
 .reading-progress { position:fixed; z-index:45; inset:0 0 auto; height:2px; background:var(--muted-foreground); transform:scaleX(0); transform-origin:left; pointer-events:none; }

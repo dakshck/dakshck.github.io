@@ -110,7 +110,7 @@ for(const route of ['/', '/about/']) {
  assert.equal(handle?.textContent,'dakshck')
  assert.equal(handle?.getAttribute('aria-label'),'dakshck on Discord')
 }
-for(const doc of pages.values())assert.equal(doc.querySelector('footer a[href="mailto:dakshck12@gmail.com"]')?.textContent,'alt email')
+for(const doc of pages.values())assert.equal(doc.querySelector('footer a[href="mailto:dakshck12@gmail.com"]')?.textContent,'dakshck12@gmail.com')
 for(const doc of pages.values()) {
  assert.equal(doc.querySelectorAll('.music-button').length,1)
  assert.ok(doc.querySelector('.site-footer .music-button'))

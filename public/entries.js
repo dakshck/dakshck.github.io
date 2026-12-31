@@ -7,12 +7,14 @@ function node(tag,style,text) {
 }
 
 function reading(item) {
-  const row=node('a','read-row')
-  row.href=item.href
+  const row=node('article','read-row')
   const time=node('time','read-date',date.format(item.published))
   time.dateTime=new Date(item.published).toISOString()
   const copy=node('div','read-copy')
-  copy.append(node('h2','',item.title))
+  const title=node('h2'), link=node('a','',item.title)
+  link.href=item.href
+  title.append(link)
+  copy.append(title)
   if (item.excerpt) copy.append(node('p','',item.excerpt))
   const meta=[item.minutes+' min read',...(item.tags?.slice(0,2) || [])]
   copy.append(node('span','read-length',meta.join(' · ')))
@@ -62,8 +64,8 @@ async function homeReads(list) {
       const time=node('time','',month.format(item.published))
       time.dateTime=new Date(item.published).toISOString()
       link.href=item.href
-      link.append(time,node('span','',item.title))
-      li.append(link)
+      link.textContent=item.title
+      li.append(time,link)
       return li
     }))
     count.textContent=String(latest.length)
@@ -198,8 +200,8 @@ async function suggestReads(container) {
     list.replaceChildren(...latest.map(item=>{
       const li=node('li'), link=node('a')
       link.href=item.href
-      link.append(node('span','',item.title),node('small','',item.minutes+' min read'))
-      li.append(link)
+      link.textContent=item.title
+      li.append(link,node('small','',item.minutes+' min read'))
       return li
     }))
     heading.hidden=list.hidden=!latest.length
