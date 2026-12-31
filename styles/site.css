@@ -459,6 +459,7 @@ html[data-motion=reduced] { scroll-behavior:auto; }
   padding-top: 44px;
   border-top: 1px solid var(--border);
 }
+@font-face{font-family:'IBM Plex Mono';font-weight:300;font-style:normal;font-display:swap;src:url('/fonts/plex-300.woff2') format('woff2')}
 @font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url('/fonts/plex-400.woff2') format('woff2')}
 
 @font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url('/fonts/plex-500.woff2') format('woff2')}
