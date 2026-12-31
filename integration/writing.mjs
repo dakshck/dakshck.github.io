@@ -84,7 +84,7 @@ export async function page(entry) {
     <meta property="og:type" content="article"><meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}"><meta property="og:image" content="${escape(home)}/og.png">
     <script type="application/ld+json">${data}</script>
-    <link rel="icon" href="/favicon.png?v=portrait-2"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/site.css">
+    <link rel="icon" href="/images/daksh.png"><link rel="apple-touch-icon" href="/images/daksh.png"><link rel="stylesheet" href="/site.css">
     <script src="/preferences.js"></script><script src="/shell.js" type="module"></script>
     </head><body>${boot}<a class="skip-link" href="#main">Skip to content</a>${articleHeader}
     <div class="site-shell"><main id="main" tabindex="-1"><article class="story journal-article">

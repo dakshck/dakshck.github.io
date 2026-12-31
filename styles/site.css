@@ -25,7 +25,7 @@
   --personal: #c7c7c7; --personal-soft: #242424; --personal-line: #484848;
   --heat-0: #2d2d2d; --heat-1: #484848; --heat-2: #717171; --heat-3: #a5a5a5; --heat-4: #d8d8d8;
   --ink-red: #e4a7a1; --ink-green: #afc8ad; --ink-gold: #d1d1d1;
-  --font-sans: 'Geist Variable', sans-serif; --font-mono: 'IBM Plex Mono', monospace;
+  --font-sans: 'Geist Variable', sans-serif; --font-mono: 'Geist Mono', monospace;
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -328,7 +328,7 @@ details[open] .details-chevron { transform:rotate(180deg); }
 .about-heading { display:flex; align-items:center; gap:28px; }
 .about-heading > div { flex:1; }
 .about-heading p { margin-top:17px; font-size:1.0625rem; color:var(--muted-foreground); }
-.about-heading img { border-radius:50%; border:1px solid var(--border); padding:5px; object-fit:cover; }
+.about-heading img { border-radius:50%; border:0; padding:0; object-fit:contain; }
 .prose { color:var(--muted-foreground); line-height:1.54; }
 .prose p + p { margin-top:21px; }
 .prose h2 { color:var(--foreground); margin:38px 0 18px; font-size:1.5rem; }
@@ -459,7 +459,4 @@ html[data-motion=reduced] { scroll-behavior:auto; }
   padding-top: 44px;
   border-top: 1px solid var(--border);
 }
-@font-face{font-family:'IBM Plex Mono';font-weight:300;font-style:normal;font-display:swap;src:url('/fonts/plex-300.woff2') format('woff2')}
-@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url('/fonts/plex-400.woff2') format('woff2')}
-
-@font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url('/fonts/plex-500.woff2') format('woff2')}
+@font-face{font-family:'Geist Mono';font-weight:300 500;font-style:normal;font-display:swap;src:url('/fonts/geist-mono.woff2') format('woff2')}

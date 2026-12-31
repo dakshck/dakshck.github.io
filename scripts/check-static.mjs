@@ -86,7 +86,7 @@ assert.ok(home.querySelector('.home-reads a[href="/reads/"]'))
 assert.doesNotMatch(home.body.textContent,/metadata\.st_mode|Try a Filepeek permission mask|One task in memory/)
 assert.ok(home.querySelectorAll('.heat-cell').length>=1)
 assert.ok(pages.get('/personal/').querySelectorAll('.game-library article').length>=2)
-assert.equal(new URL(home.querySelector('link[rel=icon]').href, base).pathname,'/favicon.png')
+assert.equal(new URL(home.querySelector('link[rel=icon]').href, base).pathname,'/images/daksh.png')
 assert.ok(files.some(f=>f.endsWith('.wasm')))
 for (const file of files.filter(f=>/\.(?:html|js|wasm|css|json|txt)$/.test(f))){
  const bytes=await readFile(path.join('dist',file))

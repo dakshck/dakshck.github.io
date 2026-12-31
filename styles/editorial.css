@@ -1,5 +1,5 @@
 /* A shared, restrained type scale for the portfolio; the long-form reader keeps its reading face. */
-body:not(.writing-page) { font-family:var(--font-mono); font-size:.875rem; font-weight:300; line-height:1.75; }
+body:not(.writing-page) { font-family:var(--font-mono); font-size:.875rem; font-weight:350; line-height:1.75; }
 body:not(.writing-page) :is(h1,h2,h3) { letter-spacing:-.025em; font-weight:400; }
 .site-header .wordmark { font-family:var(--font-sans); font-size:1rem; font-weight:600; letter-spacing:-.035em; }
 .site-header { padding-top:32px; }
@@ -13,13 +13,18 @@ body:not(.writing-page) :is(h1,h2,h3) { letter-spacing:-.025em; font-weight:400;
 .introduction .identity-block { margin-top:28px; }
 .introduction .identity-row { padding-right:0; align-items:flex-start; gap:20px; }
 .introduction .identity-row > div:last-child { flex:1; min-width:0; }
-.introduction .hero-links > summary.identity-mark { font-size:.7rem; min-height:28px; text-decoration:underline; text-decoration-color:var(--input); text-underline-offset:.25em; }
+.introduction .hero-links > summary.identity-mark { font-size:.7rem; min-height:28px; }
 .identity-block .kicker-location summary { position:static; transform:none; margin:8px 0 0; padding:0; min-height:28px; width:fit-content; font-size:.68rem; }
 .kicker-location summary > svg:first-child { display:none; }
 .local-panel { grid-template-columns:1fr; gap:18px; }
 .introduction .hero-statement { font-size:1.2rem; font-weight:400; letter-spacing:-.025em; line-height:1.5; }
 .hero-description,.section-intro,.page-intro > p { font-size:.875rem; line-height:1.8; }
 .page-intro h1,.reads-intro h1,.about-heading h1 { font-size:1.7rem; }
+.about-heading { align-items:flex-start; gap:24px; }
+.about-heading h1 { font-size:1.35rem; line-height:1.45; }
+.about-heading p { font-size:.9rem; line-height:1.8; margin-top:14px; }
+.about-prose h2 { font-size:1.1rem; line-height:1.5; margin-block:36px 14px; }
+.avatar-frame img { object-fit:contain; }
 .section-heading h2,.contact-section h2,.personal-chapter > h2,.home-reads-heading h2 { font:400 .78rem/1.6 var(--font-mono); letter-spacing:0; color:var(--muted-foreground); }
 .section-heading { align-items:baseline; gap:12px; margin-bottom:14px; }
 .section-heading .text-link,.home-reads-heading > a { font-size:.73rem; }
