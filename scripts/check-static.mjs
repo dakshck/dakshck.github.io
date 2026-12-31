@@ -102,7 +102,7 @@ console.log(pages.size+' prerendered pages, '+checked+' internal references, cal
 assert.equal(home.querySelector('header .wordmark').textContent,'dakshck')
 assert.ok(home.querySelector('#hero-socials a[href="https://dakshck.medium.com/"]'))
 assert.equal(home.querySelectorAll('#hero-socials svg,.local-links svg').length,0)
-assert.ok(home.querySelector('.local-links a[href="https://dakshck.medium.com/"]'))
+assert.equal(home.querySelector('.local-links'),null)
 assert.ok([...home.querySelectorAll('.desktop-nav a')].every(a=>a.textContent===a.textContent.toLowerCase()))
 assert.ok(home.querySelector('#snake-stage[hidden] .snake-credit a[href="https://xevrion.dev/"]'))
 for(const route of ['/', '/about/']) {

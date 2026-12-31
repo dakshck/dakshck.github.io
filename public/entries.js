@@ -50,13 +50,13 @@ function fetchItems(kind) {
   return pendingItems.get(kind)
 }
 
-async function homeReads(list) {
+async function homeReads(list,initial) {
   const section=list.closest('.home-reads')
   const count=section.querySelector('.home-read-count')
   const status=section.querySelector('.home-reads-status')
   const month=new Intl.DateTimeFormat('en-US',{month:'short',year:'2-digit',timeZone:'Asia/Kolkata'})
   try {
-    const items=await fetchItems('read')
+    const items=initial ?? await fetchItems('read')
     if (!list.isConnected) return
     const latest=items.sort((a,b)=>b.published-a.published)
     list.replaceChildren(...latest.slice(0,4).map(item=>{
@@ -114,13 +114,13 @@ async function loadSetup(container) {
   container.hidden=!groups.length
 }
 
-function watchReads(reads) {
+function watchReads(reads,initial) {
   const controls=reads.parentElement
   const search=controls.querySelector('#read-search')
   const tools=search.closest('.reads-tools')
   const topics=controls.querySelector('#read-topics')
   const count=controls.querySelector('#read-count')
-  let selected='', items=[], failed=false
+  let selected='', items=initial ?? [], failed=false
   function display() {
     tools.hidden=count.hidden=items.length===0
     const query=search.value.trim().toLowerCase()
@@ -160,7 +160,8 @@ function watchReads(reads) {
     for(const chip of topics.children) chip.setAttribute('aria-pressed',String(chip===button))
     display()
   })
-  let busy=false, previous, last=0
+  let busy=false, previous, last=initial?Date.now():0
+  if (initial) { updateTopics(); display() }
   async function refresh() {
     if (busy || document.hidden || Date.now()-last<10000 || !reads.isConnected) return
     busy=true
@@ -179,7 +180,7 @@ function watchReads(reads) {
     }
     reads.removeAttribute('aria-busy')
   }
-  reads.setAttribute('aria-busy','true')
+  if (!initial) reads.setAttribute('aria-busy','true')
   const timer=setInterval(refresh,30000)
   document.addEventListener('visibilitychange',refresh)
   document.addEventListener('portfolio-leave',()=>{
@@ -210,8 +211,10 @@ async function suggestReads(container) {
 
 export async function loadEntries(main) {
   if (!main.isConnected) return
+  let initial={}
+  try { initial=JSON.parse(main.querySelector('#public-entries')?.textContent || '{}') } catch {}
   const home=main.querySelector('#home-reads-list')
-  if (home) void homeReads(home)
+  if (home) void homeReads(home,initial.read)
   const after=main.querySelector('.after-reading[data-current-read]')
   if (after) return suggestReads(after)
   const setup=main.querySelector('#my-setup')
@@ -225,11 +228,11 @@ export async function loadEntries(main) {
     games.closest(compact?'.personal-row':'.personal-games').hidden=!html
   }).catch(()=>{})
   const reads=main.querySelector('#reads-list')
-  if (reads) return watchReads(reads)
+  if (reads) return watchReads(reads,initial.read)
   const list=main.querySelector('#projects .project-list')
   if (!list) return
   try {
-    const rows=await fetchItems('project')
+    const rows=initial.project ?? await fetchItems('project')
     if (!main.isConnected) return
     const count=main.querySelector('#projects .count')
     count.textContent=String(rows.length)

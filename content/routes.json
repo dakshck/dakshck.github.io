@@ -27,7 +27,7 @@
     "route": "/reads/",
     "slug": "reads",
     "title": "Reads — Articles by Daksh Chordiya",
-    "description": "Articles by Daksh Chordiya on building small projects, working with C and Linux, and learning how computers work. Includes writing from Medium."
+    "description": "Articles and personal notes by Daksh Chordiya on building projects, learning C and Linux, and figuring things out along the way."
   },
   {
     "route": "/about/",

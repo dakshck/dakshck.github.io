@@ -70,11 +70,25 @@ export async function page(entry) {
   const date = time.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Kolkata'})
   const content=render(entry.body)
   const article=articleLayout(content)
+  const published=time.toISOString(), modified=new Date(entry.updated).toISOString()
   const data = JSON.stringify({
-    '@context':'https://schema.org', '@type':read?'BlogPosting':'Article',
-    headline:entry.title, description:entry.excerpt, mainEntityOfPage:url,
-    datePublished:time.toISOString(),dateModified:new Date(entry.updated).toISOString(),
-    author:{'@type':'Person',name:'Daksh Chordiya',url:home+'/about/'},image:home+'/og.png'
+    '@context':'https://schema.org','@graph':[
+      {'@type':read?'BlogPosting':'Article','@id':url+'#article',url,
+        headline:entry.title,description:entry.excerpt,mainEntityOfPage:{'@id':url+'#page'},
+        datePublished:published,dateModified:modified,inLanguage:'en',
+        author:{'@id':home+'/#daksh'},publisher:{'@id':home+'/#daksh'},image:home+'/og.png',
+        ...(entry.tags?.length?{keywords:entry.tags}:{} )},
+      {'@type':'Person','@id':home+'/#daksh',name:'Daksh Chordiya',alternateName:'dakshck',
+        url:home+'/about/',image:home+'/images/daksh.png',
+        sameAs:['https://github.com/dakshck','https://dakshck.medium.com/']},
+      {'@type':'WebPage','@id':url+'#page',url,name:entry.title,
+        breadcrumb:{'@id':url+'#breadcrumb'},mainEntity:{'@id':url+'#article'}},
+      {'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
+        {'@type':'ListItem',position:1,name:'dakshck',item:home+'/'},
+        {'@type':'ListItem',position:2,name:read?'Reads':'Projects',item:home+'/'+collection+'/'},
+        {'@type':'ListItem',position:3,name:entry.title,item:url}
+      ]}
+    ]
   }).replaceAll('<','\\u003c')
   return `<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -83,6 +97,12 @@ export async function page(entry) {
     <link rel="canonical" href="${escape(url)}"><meta property="og:url" content="${escape(url)}">
     <meta property="og:type" content="article"><meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}"><meta property="og:image" content="${escape(home)}/og.png">
+    <meta property="og:site_name" content="dakshck"><meta property="og:locale" content="en_IN">
+    <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Daksh Chordiya — personal engineering journal">
+    <meta property="article:published_time" content="${published}"><meta property="article:modified_time" content="${modified}">
+    <meta property="article:author" content="${escape(home)}/about/">
+    <meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@dakshck_">
     <script type="application/ld+json">${data}</script>
     <link rel="icon" href="/images/daksh.png"><link rel="apple-touch-icon" href="/images/daksh.png"><link rel="stylesheet" href="/site.css">
     <script src="/preferences.js"></script><script src="/shell.js" type="module"></script>

@@ -49,7 +49,6 @@ export function setupHero() {
   const portrait = avatar.querySelector('button')
   const tip = avatar.querySelector('#activity-tip')
   const clock = location.querySelector('time')
-  const dial = location.querySelector('.local-dial')
   const date = location.querySelector('.local-date')
   const visitor = location.querySelector('.visitor-hours')
   const controller = new AbortController()
@@ -59,25 +58,18 @@ export function setupHero() {
   let panelAnimation
   function showLocation(open) {
     const animate=document.documentElement.dataset.motion==='full' && !matchMedia('(prefers-reduced-motion:reduce)').matches
-    const height=location.open?panel.getBoundingClientRect().height:0
     const opacity=location.open?getComputedStyle(panel).opacity:0
     panelAnimation?.cancel()
     delete location.dataset.closing
     if (!animate) { location.open=open; return }
     location.open=true
-    const full=panel.getBoundingClientRect().height
-    const styles=getComputedStyle(panel)
-    const expanded={height:full+'px',opacity:1,marginTop:styles.marginTop,paddingTop:styles.paddingTop,paddingBottom:styles.paddingBottom}
-    const collapsed={height:'0px',opacity:0,marginTop:'0px',paddingTop:'0px',paddingBottom:'0px'}
     if (!open) location.dataset.closing='true'
-    panel.style.overflow='hidden'
     panelAnimation=panel.animate([
-      {...(height?expanded:collapsed),height:height+'px',opacity},
-      open?expanded:collapsed
-    ],{duration:open?340:260,easing:'cubic-bezier(.2,.75,.25,1)'})
+      {opacity,transform:open?'translateY(-4px)':'none'},
+      {opacity:open?1:0,transform:open?'none':'translateY(-4px)'}
+    ],{duration:open?200:140,easing:'cubic-bezier(.2,.75,.25,1)'})
     panelAnimation.onfinish=()=>{
       location.open=open
-      panel.style.removeProperty('overflow')
       delete location.dataset.closing
       panelAnimation=null
     }
@@ -85,6 +77,12 @@ export function setupHero() {
   summary.addEventListener('click',event=>{
     event.preventDefault()
     showLocation(!location.open || location.hasAttribute('data-closing'))
+  },options)
+  document.addEventListener('pointerdown',event=>{
+    if (location.open && !location.contains(event.target)) showLocation(false)
+  },options)
+  document.addEventListener('focusin',event=>{
+    if (location.open && !location.contains(event.target)) showLocation(false)
   },options)
 
   function tick() {
@@ -94,9 +92,6 @@ export function setupHero() {
     clock.dateTime = now.toISOString()
     clock.textContent = (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' am' : ' pm')
     date.textContent = puneDate.format(now) + ' · UTC+05:30'
-    dial.style.setProperty('--hour-angle', ((hour % 12) * 30 + minute / 2) + 'deg')
-    dial.style.setProperty('--minute-angle', (minute * 6) + 'deg')
-    dial.hidden = false
     // Both endpoints use the current calendar date in Pune, even across midnight in the visitor's zone.
     const puneDay = new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10)
     const start = new Date(puneDay + 'T17:00:00+05:30')

@@ -1,4 +1,4 @@
-<section class="introduction"><div class="page-kicker"><span>Personal engineering journal</span>
+<section class="introduction"><div class="page-kicker"><span>personal engineering journal</span>
 <details class="hero-links"><summary class="identity-mark"
          aria-label="dakshck social links"
          aria-controls="hero-socials">
@@ -36,9 +36,8 @@
   </summary>
   <div class="local-panel">
     <div class="local-place">
-      <span class="local-dial" aria-hidden="true" hidden><i></i><i></i></span>
       <div>
-        <p class="local-caption">Pune, Maharashtra, India</p>
+        <p class="local-caption">Pune, India</p>
         <p class="local-time"><time>IST</time></p>
         <p class="local-date">UTC+05:30</p>
       </div>
@@ -47,40 +46,34 @@
       <p class="local-caption">Best time to reach me</p>
       <p class="contact-window">5–9 pm <span>IST</span></p>
       <p class="visitor-hours" hidden></p>
-      <nav class="local-links" aria-label="Contact and writing">
-        <a href="mailto:dakshck@proton.me">email</a>
-        <a href="https://discord.com/users/1421807554081591296">discord</a>
-        <a href="https://dakshck.medium.com/">medium</a>
-      </nav>
     </div>
   </div>
 </details></div></div></div>
 <p class="hero-statement"><span class="text-generate">Computing, from the ground up.</span></p>
 <p class="hero-description">I’m learning how software works by writing C and taking Linux apart a little at a time. Lately, I’ve been following what happens when a program opens a file.</p>
 <div class="intro-links"><a class="button primary" href="/projects/">Explore my projects</a><a class="text-link" href="https://github.com/dakshck"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-fork" aria-hidden="true"><circle cx="12" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><circle cx="18" cy="6" r="3"></circle><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"></path><path d="M12 12v3"></path></svg>GitHub</a><a class="text-link" href="#contact"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mail" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><rect x="2" y="4" width="20" height="16" rx="2"></rect></svg>Say hello</a></div>
-<div class="currently-line"><span class="current-label">Currently working with</span><span>C · Linux · Git · Command-line tools</span></div>
 </section>
 <section class="section selected-projects" id="projects" aria-labelledby="projects-heading">
 <div class="section-heading">
-  <h2 id="projects-heading">Selected projects</h2>
-  <a class="text-link" href="/projects/">All projects <span class="count" hidden></span></a>
+  <h2 id="projects-heading">selected projects</h2>
+  <a class="text-link" href="/projects/">all projects <span class="count">{{HOME_PROJECT_COUNT}}</span></a>
 </div>
-<div class="project-list" aria-busy="true"></div>
+<div class="project-list">{{HOME_PROJECTS}}</div>
 </section>
 <section class="home-reads" aria-labelledby="home-reads-heading">
   <div class="home-reads-heading">
-    <h2 id="home-reads-heading">Reads <span class="home-read-count" hidden></span></h2>
-    <a class="text-link" href="/reads/">All reads</a>
+    <h2 id="home-reads-heading">reads <span class="home-read-count">{{HOME_READ_COUNT}}</span></h2>
+    <a class="text-link" href="/reads/">all reads</a>
   </div>
-  <ul id="home-reads-list" aria-busy="true"></ul>
-  <p class="home-reads-status" role="status">Loading articles…</p>
+  <ul id="home-reads-list">{{HOME_READS}}</ul>
+  <p class="home-reads-status" role="status">{{HOME_READS_STATUS}}</p>
 </section>
-<section class="section learning-preview" id="learning" aria-labelledby="learning-heading"><div class="section-heading"><div><h2 id="learning-heading">What I’m learning</h2>
+<section class="section learning-preview" id="learning" aria-labelledby="learning-heading"><div class="section-heading"><div><h2 id="learning-heading">what I’m learning</h2>
 </div>
-<a class="text-link" href="/learning/">The full journey</a></div>
+<a class="text-link" href="/learning/">the full journey</a></div>
 <p class="section-intro">Right now I’m learning how Linux tracks a running program. Eventually, I’d like to see those numbers on a little screen on my desk.</p>
-</section>
-<section class="contribution home-activity" id="github" aria-labelledby="calendar-title"><div class="contribution-heading"><h3 id="calendar-title">GitHub contributions</h3><a class="activity-archive" href="/projects/repos/">All repositories</a>
+<div class="currently-line"><span class="current-label">currently working with</span><span>C · Linux · Git · Command-line tools</span></div>
+<section class="contribution home-activity" id="github" aria-labelledby="calendar-title"><div class="contribution-heading"><h3 id="calendar-title">github contributions</h3><a class="activity-archive" href="/projects/repos/">all repositories</a>
 <div class="snake-actions"><button class="snake-action" type="button" hidden>start</button><button class="snake-toggle" type="button" aria-pressed="false" aria-controls="snake-stage" hidden><span>snake</span></button></div></div>
 <div id="calendar-app">{{CALENDAR}}</div>
 <div id="snake-stage" hidden>
@@ -91,15 +84,16 @@
   </div>
 </div>
 </section>
+</section>
 
 <section class="section home-personal" id="off-clock" aria-labelledby="personal-heading">
-<div class="section-heading"><h2 id="personal-heading">Off the clock</h2><a class="text-link" href="/personal/">Music, games &amp; setup</a></div>
+<div class="section-heading"><h2 id="personal-heading">off the clock</h2><a class="text-link" href="/personal/">music, games &amp; setup</a></div>
 <div class="listening-card" id="spotify-app" role="region" aria-label="Listening activity" data-listener="{{LISTENER}}" data-webhook="{{WEBHOOK}}" data-nosnippet>
   <div class="song-layout presence-placeholder" aria-hidden="true"><span class="presence-disc"></span><span class="presence-lines"></span></div>
 </div>
 </section>
 <section class="contact-section" id="contact" aria-labelledby="contact-heading">
-  <div><h2 id="contact-heading">Get in touch</h2>
+  <div><h2 id="contact-heading">get in touch</h2>
   <p>Building something, learning something, or just curious?<br class="desktop-break"> I’m happy to hear from you.</p></div>
   <dl class="contact-details">
     <div><dt>email</dt><dd><a href="mailto:dakshck@proton.me">dakshck@proton.me</a></dd></div>

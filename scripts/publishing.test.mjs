@@ -134,6 +134,59 @@ test('no store is required for a public empty collection',async()=>{
   assert.deepEqual(await response.json(),{items:[]})
 })
 
+test('home and Reads expose published links without JavaScript and reflect edits and deletions',async t=>{
+  const {login,post,get,restart}=app(t)
+  await login()
+  const title='A </script> & "small" read'
+  const saved=await (await post('publish',{kind:'read',title,body:'An original introduction.\n\n## Notes\n\nMore details.'})).json()
+  for (const path of ['/', '/reads/', '/api/content/?kind=home', '/api/content/?kind=read-index']) {
+    const response=await get(path)
+    assert.equal(response.status,200)
+    const html=await response.text()
+    const doc=new JSDOM(html).window.document
+    const link=doc.querySelector('a[href="'+saved.href+'"]')
+    assert.equal(link?.textContent,title)
+    const initial=JSON.parse(doc.getElementById('public-entries').textContent)
+    assert.equal(initial.read[0].title,title)
+    assert.equal(initial.read[0].body,undefined)
+    assert.equal(doc.querySelectorAll('h1').length,1)
+    assert.doesNotMatch(html,/\{\{(?:HOME_|READ_ROWS)|Loading (?:articles|posts)/)
+  }
+  const html=await (await get(saved.href)).text()
+  const doc=new JSDOM(html).window.document
+  const graph=JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph']
+  const article=graph.find(item=>item['@type']==='BlogPosting')
+  assert.equal(article.headline,title)
+  assert.equal(article.url,doc.querySelector('link[rel=canonical]').href)
+  assert.equal(graph.find(item=>item['@id']===article.author['@id']).name,'Daksh Chordiya')
+  assert.equal(graph.find(item=>item['@type']==='BreadcrumbList').itemListElement.at(-1).item,article.url)
+  assert.equal(doc.querySelector('meta[property="article:published_time"]').content,article.datePublished)
+  assert.equal(doc.querySelector('meta[name="twitter:card"]').content,'summary_large_image')
+  const edited=await (await post('publish',{...saved,kind:'read',title:'Edited title',body:'Updated text.'})).json()
+  assert.match(await (await get('/reads/')).text(),/Edited title/)
+  assert.equal((await post('delete',edited)).status,200)
+  const {entry:project}=await (await post('get',{slug:'taskman'})).json()
+  assert.equal((await post('delete',project)).status,200)
+  restart()
+  for (const path of ['/', '/reads/', '/entries.xml']) {
+    const publicHtml=await (await get(path)).text()
+    assert.ok(!publicHtml.includes(saved.href))
+    assert.ok(!publicHtml.includes('/projects/taskman/'))
+  }
+})
+
+test('preview collections are not indexable and database outages are not cached as empty collections',async()=>{
+  for (const path of ['/', '/reads/', '/projects/', '/projects/taskman/']) {
+    const response=await handle(new Request(url+path),null,{VERCEL_ENV:'preview'})
+    assert.equal(response.status,200)
+    assert.equal(response.headers.get('X-Robots-Tag'),'noindex')
+  }
+  const offline={list:async()=>{throw Error('offline')}}
+  const response=await handle(new Request(url+'/'),offline,{})
+  assert.equal(response.status,503)
+  assert.match(response.headers.get('Cache-Control'),/no-store/)
+})
+
 test('the game library can be added to, edited and cleared across restarts',async t=>{
   const {post,get,login,restart}=app(t)
   const endpoint='/api/content/?kind=games'
